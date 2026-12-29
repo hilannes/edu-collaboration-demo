@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduOrgContactMapper">
+
+    <resultMap type="EduOrgContact" id="EduOrgContactResult">
+        <id     property="contactId"     column="contact_id"     />
+        <result property="orgId"         column="org_id"         />
+        <result property="orgName"       column="org_name"       />
+        <result property="contactName"   column="contact_name"   />
+        <result property="duty"          column="duty"           />
+        <result property="mobile"        column="mobile"         />
+        <result property="email"         column="email"          />
+        <result property="materialAdmin" column="material_admin" />
+        <result property="loginName"     column="login_name"     />
+        <result property="status"        column="status"         />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectEduOrgContactVo">
+        select c.contact_id, c.org_id, o.org_name, c.contact_name, c.duty, c.mobile, c.email,
+               c.material_admin, c.login_name, c.status, c.create_by, c.create_time,
+               c.update_by, c.update_time, c.remark
+        from edu_org_contact c
+        left join edu_org o on c.org_id = o.org_id
+    </sql>
+
+    <select id="selectEduOrgContactList" parameterType="EduOrgContact" resultMap="EduOrgContactResult">
+        <include refid="selectEduOrgContactVo"/>
+        <where>
+            <if test="orgId != null">
+                AND c.org_id = #{orgId}
+            </if>
+            <if test="orgName != null and orgName != ''">
+                AND o.org_name like concat('%', #{orgName}, '%')
+            </if>
+            <if test="contactName != null and contactName != ''">
+                AND c.contact_name like concat('%', #{contactName}, '%')
+            </if>
+            <if test="materialAdmin != null and materialAdmin != ''">
+                AND c.material_admin = #{materialAdmin}
+            </if>
+            <if test="status != null and status != ''">
+                AND c.status = #{status}
+            </if>
+        </where>
+        order by o.order_num asc, c.contact_id asc
+    </select>
+
+    <select id="selectEduOrgContactById" parameterType="Long" resultMap="EduOrgContactResult">
+        <include refid="selectEduOrgContactVo"/>
+        where c.contact_id = #{contactId}
+    </select>
+
+    <select id="countContactByOrgId" parameterType="Long" resultType="int">
+        select count(1) from edu_org_contact where org_id = #{orgId}
+    </select>
+
+    <insert id="insertEduOrgContact" parameterType="EduOrgContact" useGeneratedKeys="true" keyProperty="contactId">
+        insert into edu_org_contact(
+            <if test="orgId != null">org_id,</if>
+            <if test="contactName != null and contactName != ''">contact_name,</if>
+            <if test="duty != null and duty != ''">duty,</if>
+            <if test="mobile != null and mobile != ''">mobile,</if>
+            <if test="email != null and email != ''">email,</if>
+            <if test="materialAdmin != null and materialAdmin != ''">material_admin,</if>
+            <if test="loginName != null and loginName != ''">login_name,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="orgId != null">#{orgId},</if>
+            <if test="contactName != null and contactName != ''">#{contactName},</if>
+            <if test="duty != null and duty != ''">#{duty},</if>
+            <if test="mobile != null and mobile != ''">#{mobile},</if>
+            <if test="email != null and email != ''">#{email},</if>
+            <if test="materialAdmin != null and materialAdmin != ''">#{materialAdmin},</if>
+            <if test="loginName != null and loginName != ''">#{loginName},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateEduOrgContact" parameterType="EduOrgContact">
+        update edu_org_contact
+        <set>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="contactName != null and contactName != ''">contact_name = #{contactName},</if>
+            <if test="duty != null">duty = #{duty},</if>
+            <if test="mobile != null">mobile = #{mobile},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="materialAdmin != null and materialAdmin != ''">material_admin = #{materialAdmin},</if>
+            <if test="loginName != null">login_name = #{loginName},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where contact_id = #{contactId}
+    </update>
+
+    <delete id="deleteEduOrgContactByIds" parameterType="Long">
+        delete from edu_org_contact where contact_id in
+        <foreach collection="array" item="contactId" open="(" separator="," close=")">
+            #{contactId}
+        </foreach>
+    </delete>
+</mapper>

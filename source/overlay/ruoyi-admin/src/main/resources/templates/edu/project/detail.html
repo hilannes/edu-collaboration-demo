@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('项目详情')" />
+    <style>
+        .edu-detail{padding:18px 22px 72px;background:#f6f8fb;min-height:100%}
+        .edu-section{background:#fff;border:1px solid #e7eaf0;margin-bottom:12px;padding:16px 18px}
+        .edu-section-title{font-weight:700;color:#1f2d3d;margin-bottom:12px}
+        .edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+        .edu-item label{display:block;color:#7b8794;font-weight:400;margin-bottom:4px}
+        .edu-item div{color:#263238;line-height:1.7;word-break:break-all}
+        .edu-status{display:inline-block;padding:4px 10px;border-radius:3px;background:#eef6ff;color:#1f6fb2;font-weight:600}
+        .edu-empty{color:#9aa3ad}
+        .edu-file-op .btn{min-width:54px;margin:0 3px 4px 0}
+        .edu-hint{margin-bottom:12px;color:#52616f;background:#f4f7fb;border-left:4px solid #335c81;padding:10px 12px}
+        .edu-actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7eb;padding:12px 22px;text-align:right;z-index:10}
+        .edu-actions .btn{min-width:88px;margin-left:8px}
+        @media (max-width: 720px){.edu-grid{grid-template-columns:1fr}.edu-actions{text-align:left}.edu-actions .btn{margin:4px 4px 0 0}}
+    </style>
+</head>
+<body>
+<div class="edu-detail">
+    <div class="edu-hint">项目管理用于长期生命周期台账，主要记录项目阶段、负责人、来源批次、成果和结项归档信息。</div>
+    <div class="edu-section">
+        <div class="edu-section-title">项目基础信息</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>项目编号</label><div th:text="|XM-${project.projectId}|">-</div></div>
+            <div class="edu-item"><label>项目名称</label><div th:text="${project.projectName}">-</div></div>
+            <div class="edu-item"><label>所属机构</label><div th:text="${project.orgName}">-</div></div>
+            <div class="edu-item"><label>负责人</label><div th:text="${project.leader}">-</div></div>
+            <div class="edu-item"><label>年度</label><div th:text="${project.projectYear}">-</div></div>
+            <div class="edu-item"><label>项目类型</label><div th:text="${@dict.getLabel('edu_project_type', project.projectType)}">-</div></div>
+            <div class="edu-item"><label>项目级别</label><div th:text="${@dict.getLabel('edu_project_level', project.projectLevel)}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">阶段与结项</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>阶段状态</label><div><span class="edu-status" th:text="${@dict.getLabel('edu_project_status', project.status)}">-</span></div></div>
+            <div class="edu-item"><label>档案编号</label><div th:text="${#strings.isEmpty(project.archiveCode) ? '暂未归档' : project.archiveCode}">-</div></div>
+            <div class="edu-item"><label>立项日期</label><div th:text="${project.startDate == null ? '-' : #dates.format(project.startDate, 'yyyy-MM-dd')}">-</div></div>
+            <div class="edu-item"><label>计划结项</label><div th:text="${project.planEndDate == null ? '-' : #dates.format(project.planEndDate, 'yyyy-MM-dd')}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">来源与档案关联</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>来源申报批次</label><div th:text="${#strings.isEmpty(project.sourceBatchTitle) ? '未关联申报批次' : project.sourceBatchTitle}">-</div></div>
+            <div class="edu-item"><label>档案编号</label><div th:text="${#strings.isEmpty(project.archiveCode) ? '结项后生成或填写' : project.archiveCode}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">文件清单</div>
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>文件名称</th>
+                    <th style="width:90px;">文件类型</th>
+                    <th style="width:90px;">文件大小</th>
+                    <th style="width:110px;">来源业务</th>
+                    <th style="width:145px;">上传/生成时间</th>
+                    <th style="width:90px;">状态</th>
+                    <th style="width:230px;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td th:text="${#strings.isEmpty(project.sourceBatchTitle) ? '未关联来源申报批次' : project.sourceBatchTitle}">来源申报批次</td>
+                    <td>关联材料</td>
+                    <td>-</td>
+                    <td>项目管理</td>
+                    <td th:text="${project.startDate == null ? '-' : #dates.format(project.startDate, 'yyyy-MM-dd')}">-</td>
+                    <td><span class="label label-default">仅登记</span></td>
+                    <td class="edu-file-op">
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="项目管理只登记来源批次，不直接承载文件"><i class="fa fa-eye"></i> 查看</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="项目管理只登记来源批次，不直接承载文件"><i class="fa fa-download"></i> 下载</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="请在材料申报模块维护实际文件"><i class="fa fa-refresh"></i> 替换</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="请在材料申报模块维护实际文件"><i class="fa fa-trash"></i> 删除</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td th:text="${#strings.isEmpty(project.archiveCode) ? '结项档案未生成' : '结项档案（' + project.archiveCode + '）'}">结项档案</td>
+                    <td>档案</td>
+                    <td>-</td>
+                    <td>项目管理</td>
+                    <td th:text="${project.updateTime == null ? '-' : #dates.format(project.updateTime, 'yyyy-MM-dd HH:mm')}">-</td>
+                    <td><span th:class="${#strings.isEmpty(project.archiveCode) ? 'label label-default' : 'label label-warning'}" th:text="${#strings.isEmpty(project.archiveCode) ? '仅登记' : '锁定'}">仅登记</span></td>
+                    <td class="edu-file-op">
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="项目档案在档案中心登记后查看"><i class="fa fa-eye"></i> 查看</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="项目档案在档案中心登记后下载"><i class="fa fa-download"></i> 下载</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="项目结项归档后文件已锁定"><i class="fa fa-refresh"></i> 替换</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="项目结项归档后文件已锁定"><i class="fa fa-trash"></i> 删除</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">阶段成果</div>
+        <div th:text="${#strings.isEmpty(project.achievementSummary) ? '暂无阶段成果记录' : project.achievementSummary}">-</div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">办理记录</div>
+        <table class="table table-striped table-bordered" th:if="${businessLogs != null and !businessLogs.isEmpty()}">
+            <thead>
+                <tr>
+                    <th style="width:120px;">操作类型</th>
+                    <th style="width:110px;">操作人</th>
+                    <th style="width:150px;">操作时间</th>
+                    <th>操作说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="log : ${businessLogs}">
+                    <td th:text="${log.actionType}">操作类型</td>
+                    <td th:text="${log.operator}">操作人</td>
+                    <td th:text="${log.operateTime == null ? '-' : #dates.format(log.operateTime, 'yyyy-MM-dd HH:mm')}">操作时间</td>
+                    <td th:text="${#strings.isEmpty(log.actionDesc) ? '-' : log.actionDesc}">操作说明</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="edu-empty" th:if="${businessLogs == null or businessLogs.isEmpty()}">暂无办理记录。</div>
+    </div>
+</div>
+<div class="edu-actions">
+    <button type="button" class="btn btn-info" th:if="${canStatus and project.status == '0'}" th:attr="data-id=${project.projectId},data-status='1'" onclick="changeStatus(this)"><i class="fa fa-flag"></i> 立项</button>
+    <button type="button" class="btn btn-primary" th:if="${canStatus and project.status == '1'}" th:attr="data-id=${project.projectId},data-status='2'" onclick="changeStatus(this)"><i class="fa fa-play"></i> 进入在研</button>
+    <button type="button" class="btn btn-warning" th:if="${canStatus and project.status == '2'}" th:attr="data-id=${project.projectId},data-status='3'" onclick="changeStatus(this)"><i class="fa fa-search"></i> 中期检查</button>
+    <button type="button" class="btn btn-success" th:if="${canArchive and project.status == '3'}" th:attr="data-id=${project.projectId}" onclick="archiveProject(this)"><i class="fa fa-archive"></i> 结项归档</button>
+    <button type="button" class="btn btn-default" th:if="${canEdit}" th:attr="data-id=${project.projectId}" onclick="editItem(this)"><i class="fa fa-edit"></i> 编辑</button>
+</div>
+<th:block th:include="include :: footer" />
+<script th:inline="javascript">
+    var prefix = ctx + "edu/project";
+    function refreshParent() {
+        if (parent && parent.$ && parent.$.table) { parent.$.table.refresh(); }
+    }
+    function closeCurrent() {
+        var index = parent.layer.getFrameIndex(window.name);
+        parent.layer.close(index);
+    }
+    function readId(el) {
+        return $(el).data("id") || el || "";
+    }
+    function editItem(el) {
+        parent.$.modal.open("修改项目", prefix + "/edit/" + readId(el), 820, 620);
+    }
+    function postAndClose(url, data) {
+        $.operate.post(url, data || {}, function(result) {
+            if (result.code == web_status.SUCCESS) {
+                refreshParent();
+                closeCurrent();
+            }
+        });
+    }
+    function changeStatus(el) {
+        var id = readId(el);
+        var status = $(el).data("status");
+        $.modal.confirm("确认切换该项目状态吗？", function() { postAndClose(prefix + "/status/" + id, {"status": status}); });
+    }
+    function archiveProject(el) {
+        var id = readId(el);
+        layer.prompt({title: '填写档案编号', formType: 0}, function(text, index) {
+            layer.close(index);
+            postAndClose(prefix + "/archive/" + id, {"archiveCode": text});
+        });
+    }
+</script>
+</body>
+</html>

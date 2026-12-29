@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('用印申请列表')" />
+    <style>
+        .edu-table-actions .btn{min-width:54px;margin:0 3px}
+        .edu-flow-tip{margin:0 0 12px;padding:12px 16px;border-left:4px solid #1f7a8c;background:#f4f8fa;color:#34515c}
+        .edu-flow-tip strong{color:#173946}
+    </style>
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="edu-flow-tip">
+                    <strong>用印申请流程：</strong>
+                    申请人填报信息，系统生成介绍信草稿；审核通过后生成正式介绍信，申请人下载打印并线下办理，老师再登记已领取/已办理。
+                </div>
+            </div>
+            <div class="col-sm-12 search-collapse">
+                <form id="seal-form">
+                    <div class="select-list">
+                        <ul>
+                            <li>申请标题：<input type="text" name="applyTitle"/></li>
+                            <li>申请机构：<select name="orgId">
+                                <option value="">所有</option>
+                                <option th:each="org : ${orgs}" th:text="${org.orgName}" th:value="${org.orgId}"></option>
+                            </select></li>
+                            <li>用印类型：<select name="sealType" th:with="type=${@dict.getType('edu_seal_type')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>办理状态：<select name="auditStatus" th:with="type=${@dict.getType('edu_seal_status')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.operate.add()" shiro:hasPermission="edu:seal:add">
+                    <i class="fa fa-plus"></i> 新增
+                </a>
+                <a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="edu:seal:export">
+                    <i class="fa fa-download"></i> 导出
+                </a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var editFlag = [[${@permission.hasPermi('edu:seal:edit')}]];
+        var sealTypes = [[${@dict.getType('edu_seal_type')}]];
+        var sealStatus = [[${@dict.getType('edu_seal_status')}]];
+        var prefix = ctx + "edu/seal";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                detailUrl: prefix + "/detail/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                modalName: "用印申请",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'applyId',
+                    title: '申请ID',
+                    visible: false
+                },
+                {
+                    field: 'applyTitle',
+                    title: '申请标题',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 24, "open");
+                    }
+                },
+                {
+                    field: 'orgName',
+                    title: '申请机构'
+                },
+                {
+                    field: 'applicant',
+                    title: '申请人'
+                },
+                {
+                    field: 'handleItem',
+                    title: '办理事项',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 18, "open");
+                    }
+                },
+                {
+                    field: 'sealType',
+                    title: '用印类型',
+                    visible: false,
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(sealTypes, value);
+                    }
+                },
+                {
+                    field: 'applyTime',
+                    title: '申请时间',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.common.dateFormat(value, 'yyyy-MM-dd HH:mm');
+                    }
+                },
+                {
+                    field: 'auditStatus',
+                    title: '办理状态',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(sealStatus, value);
+                    }
+                },
+                {
+                    field: 'letterCode',
+                    title: '介绍信编号',
+                    align: 'center',
+                    formatter: function(value) {
+                        return value || '<span class="text-muted">待生成</span>';
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 140,
+                    formatter: function(value, row) {
+                        var actions = [];
+                        actions.push('<span class="edu-table-actions">');
+                        actions.push('<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="viewDetail(\'' + row.applyId + '\')"><i class="fa fa-eye"></i>查看</a>');
+                        actions.push('<a class="btn btn-default btn-xs ' + editFlag + '" href="javascript:void(0)" onclick="$.operate.edit(\'' + row.applyId + '\')"><i class="fa fa-edit"></i>编辑</a>');
+                        actions.push('</span>');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function viewDetail(id) {
+            $.modal.open("用印申请详情", prefix + "/detail/" + id, 940, 680);
+        }
+    </script>
+</body>
+</html>

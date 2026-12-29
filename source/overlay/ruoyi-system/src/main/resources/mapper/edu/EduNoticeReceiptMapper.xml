@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduNoticeReceiptMapper">
+
+    <resultMap type="EduNoticeReceipt" id="EduNoticeReceiptResult">
+        <id     property="receiptId"      column="receipt_id"      />
+        <result property="noticeId"       column="notice_id"       />
+        <result property="noticeTitle"    column="notice_title"    />
+        <result property="orgId"          column="org_id"          />
+        <result property="orgName"        column="org_name"        />
+        <result property="receiver"       column="receiver"        />
+        <result property="readStatus"     column="read_status"     />
+        <result property="readTime"       column="read_time"       />
+        <result property="receiptStatus"  column="receipt_status"  />
+        <result property="receiptTime"    column="receipt_time"    />
+        <result property="receiptContent" column="receipt_content" />
+        <result property="urgeCount"      column="urge_count"      />
+        <result property="lastUrgeTime"   column="last_urge_time"  />
+        <result property="createBy"       column="create_by"       />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateBy"       column="update_by"       />
+        <result property="updateTime"     column="update_time"     />
+        <result property="remark"         column="remark"          />
+    </resultMap>
+
+    <sql id="selectEduNoticeReceiptVo">
+        select r.receipt_id, r.notice_id, t.notice_title, r.org_id, o.org_name,
+               r.receiver, r.read_status, r.read_time, r.receipt_status,
+               r.receipt_time, r.receipt_content, r.urge_count, r.last_urge_time,
+               r.create_by, r.create_time, r.update_by, r.update_time, r.remark
+        from edu_notice_receipt r
+        left join edu_notice_task t on r.notice_id = t.notice_id
+        left join edu_org o on r.org_id = o.org_id
+    </sql>
+
+    <select id="selectEduNoticeReceiptList" parameterType="EduNoticeReceipt" resultMap="EduNoticeReceiptResult">
+        <include refid="selectEduNoticeReceiptVo"/>
+        <where>
+            <if test="noticeId != null">
+                AND r.notice_id = #{noticeId}
+            </if>
+            <if test="noticeTitle != null and noticeTitle != ''">
+                AND t.notice_title like concat('%', #{noticeTitle}, '%')
+            </if>
+            <if test="orgId != null">
+                AND r.org_id = #{orgId}
+            </if>
+            <if test="receiver != null and receiver != ''">
+                AND r.receiver like concat('%', #{receiver}, '%')
+            </if>
+            <if test="readStatus != null and readStatus != ''">
+                AND r.read_status = #{readStatus}
+            </if>
+            <if test="receiptStatus != null and receiptStatus != ''">
+                AND r.receipt_status = #{receiptStatus}
+            </if>
+        </where>
+        order by r.receipt_status asc, r.receipt_id desc
+    </select>
+
+    <select id="selectEduNoticeReceiptById" parameterType="Long" resultMap="EduNoticeReceiptResult">
+        <include refid="selectEduNoticeReceiptVo"/>
+        where r.receipt_id = #{receiptId}
+    </select>
+
+    <insert id="insertEduNoticeReceipt" parameterType="EduNoticeReceipt" useGeneratedKeys="true" keyProperty="receiptId">
+        insert into edu_notice_receipt(
+            <if test="noticeId != null">notice_id,</if>
+            <if test="orgId != null">org_id,</if>
+            <if test="receiver != null and receiver != ''">receiver,</if>
+            <if test="readStatus != null and readStatus != ''">read_status,</if>
+            <if test="readTime != null">read_time,</if>
+            <if test="receiptStatus != null and receiptStatus != ''">receipt_status,</if>
+            <if test="receiptTime != null">receipt_time,</if>
+            <if test="receiptContent != null and receiptContent != ''">receipt_content,</if>
+            <if test="urgeCount != null">urge_count,</if>
+            <if test="lastUrgeTime != null">last_urge_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="noticeId != null">#{noticeId},</if>
+            <if test="orgId != null">#{orgId},</if>
+            <if test="receiver != null and receiver != ''">#{receiver},</if>
+            <if test="readStatus != null and readStatus != ''">#{readStatus},</if>
+            <if test="readTime != null">#{readTime},</if>
+            <if test="receiptStatus != null and receiptStatus != ''">#{receiptStatus},</if>
+            <if test="receiptTime != null">#{receiptTime},</if>
+            <if test="receiptContent != null and receiptContent != ''">#{receiptContent},</if>
+            <if test="urgeCount != null">#{urgeCount},</if>
+            <if test="lastUrgeTime != null">#{lastUrgeTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateEduNoticeReceipt" parameterType="EduNoticeReceipt">
+        update edu_notice_receipt
+        <set>
+            <if test="noticeId != null">notice_id = #{noticeId},</if>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="receiver != null">receiver = #{receiver},</if>
+            <if test="readStatus != null and readStatus != ''">read_status = #{readStatus},</if>
+            <if test="readTime != null">read_time = #{readTime},</if>
+            <if test="receiptStatus != null and receiptStatus != ''">receipt_status = #{receiptStatus},</if>
+            <if test="receiptTime != null">receipt_time = #{receiptTime},</if>
+            <if test="receiptContent != null">receipt_content = #{receiptContent},</if>
+            <if test="urgeCount != null">urge_count = #{urgeCount},</if>
+            <if test="lastUrgeTime != null">last_urge_time = #{lastUrgeTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where receipt_id = #{receiptId}
+    </update>
+
+    <delete id="deleteEduNoticeReceiptByIds" parameterType="Long">
+        delete from edu_notice_receipt where receipt_id in
+        <foreach collection="array" item="receiptId" open="(" separator="," close=")">
+            #{receiptId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteEduNoticeReceiptByNoticeIds" parameterType="Long">
+        delete from edu_notice_receipt where notice_id in
+        <foreach collection="array" item="noticeId" open="(" separator="," close=")">
+            #{noticeId}
+        </foreach>
+    </delete>
+</mapper>

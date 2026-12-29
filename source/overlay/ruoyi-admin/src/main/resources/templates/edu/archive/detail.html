@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('档案详情')" />
+    <style>
+        .edu-detail{padding:18px 22px 72px;background:#f6f8fb;min-height:100%}
+        .edu-section{background:#fff;border:1px solid #e7eaf0;margin-bottom:12px;padding:16px 18px}
+        .edu-section-title{font-weight:700;color:#1f2d3d;margin-bottom:12px}
+        .edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+        .edu-item label{display:block;color:#7b8794;font-weight:400;margin-bottom:4px}
+        .edu-item div{color:#263238;line-height:1.7;word-break:break-all}
+        .edu-status{display:inline-block;padding:4px 10px;border-radius:3px;background:#eef6ff;color:#1f6fb2;font-weight:600}
+        .edu-file-op .btn{min-width:54px;margin:0 3px 4px 0}
+        .edu-actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7eb;padding:12px 22px;text-align:right;z-index:10}
+        .edu-actions .btn{min-width:88px;margin-left:8px}
+        @media (max-width: 720px){.edu-grid{grid-template-columns:1fr}.edu-actions{text-align:left}.edu-actions .btn{margin:4px 4px 0 0}}
+    </style>
+</head>
+<body>
+<div class="edu-detail">
+    <div class="edu-section">
+        <div class="edu-section-title">基础信息</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>档案名称</label><div th:text="${archive.archiveTitle}">-</div></div>
+            <div class="edu-item"><label>所属机构</label><div th:text="${archive.orgName}">-</div></div>
+            <div class="edu-item"><label>档案类型</label><div th:text="${@dict.getLabel('edu_archive_type', archive.archiveType)}">-</div></div>
+            <div class="edu-item"><label>来源业务</label><div th:text="${@dict.getLabel('edu_archive_source', archive.sourceType)}">-</div></div>
+            <div class="edu-item"><label>年度</label><div th:text="${archive.archiveYear}">-</div></div>
+            <div class="edu-item"><label>来源业务ID</label><div th:text="${archive.sourceId == null ? '-' : archive.sourceId}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">当前状态</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>归档状态</label><div><span class="edu-status" th:text="${@dict.getLabel('edu_archive_status', archive.status)}">-</span></div></div>
+            <div class="edu-item"><label>档案编号</label><div th:text="${#strings.isEmpty(archive.archiveCode) ? '暂未编号' : archive.archiveCode}">-</div></div>
+            <div class="edu-item"><label>归档时间</label><div th:text="${archive.archiveTime == null ? '-' : #dates.format(archive.archiveTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+            <div class="edu-item"><label>保管位置</label><div th:text="${#strings.isEmpty(archive.storageLocation) ? '暂未登记' : archive.storageLocation}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">文件清单</div>
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>文件名称</th>
+                    <th style="width:90px;">文件类型</th>
+                    <th style="width:90px;">文件大小</th>
+                    <th style="width:110px;">来源业务</th>
+                    <th style="width:145px;">上传/生成时间</th>
+                    <th style="width:90px;">状态</th>
+                    <th style="width:230px;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td th:text="${archive.archiveTitle}">档案文件</td>
+                    <td>档案</td>
+                    <td>-</td>
+                    <td th:text="${@dict.getLabel('edu_archive_source', archive.sourceType)}">档案中心</td>
+                    <td th:text="${archive.archiveTime == null ? '-' : #dates.format(archive.archiveTime, 'yyyy-MM-dd HH:mm')}">-</td>
+                    <td>
+                        <span th:if="${#strings.isEmpty(archive.fileUrl)}" class="label label-default">仅登记</span>
+                        <span th:if="${!#strings.isEmpty(archive.fileUrl) and archive.status == '1'}" class="label label-primary">锁定</span>
+                        <span th:if="${!#strings.isEmpty(archive.fileUrl) and archive.status != '1'}" class="label label-success">正常</span>
+                    </td>
+                    <td class="edu-file-op">
+                        <a th:class="${#strings.isEmpty(archive.fileUrl) ? 'btn btn-default btn-xs disabled' : 'btn btn-info btn-xs'}" href="javascript:void(0)" th:attr="data-path=${archive.fileUrl}" onclick="viewFile(this)"><i class="fa fa-eye"></i> 查看</a>
+                        <a th:class="${#strings.isEmpty(archive.fileUrl) ? 'btn btn-default btn-xs disabled' : 'btn btn-warning btn-xs'}" href="javascript:void(0)" th:attr="data-path=${archive.fileUrl}" onclick="downloadFile(this)"><i class="fa fa-download"></i> 下载</a>
+                        <a th:class="${archive.status == '1' ? 'btn btn-default btn-xs disabled' : 'btn btn-default btn-xs disabled'}" href="javascript:void(0)" th:title="${archive.status == '1' ? '档案已归档，文件已锁定' : '请通过编辑档案维护登记信息'}"><i class="fa fa-refresh"></i> 替换</a>
+                        <a th:class="${archive.status == '1' ? 'btn btn-default btn-xs disabled' : 'btn btn-default btn-xs disabled'}" href="javascript:void(0)" th:title="${archive.status == '1' ? '档案已归档，文件已锁定' : '请通过编辑档案维护登记信息'}"><i class="fa fa-trash"></i> 删除</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">审核意见或办理记录</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>关键词</label><div th:text="${#strings.isEmpty(archive.keywords) ? '暂无关键词' : archive.keywords}">-</div></div>
+            <div class="edu-item"><label>备注</label><div th:text="${#strings.isEmpty(archive.remark) ? '暂无备注' : archive.remark}">-</div></div>
+        </div>
+    </div>
+</div>
+<div class="edu-actions">
+    <button type="button" class="btn btn-success" th:if="${canStatus and archive.status != '1'}" th:attr="data-id=${archive.archiveId}" onclick="finishArchive(this)"><i class="fa fa-archive"></i> 归档</button>
+    <button type="button" class="btn btn-warning" th:if="${canStatus and archive.status == '0'}" th:attr="data-id=${archive.archiveId}" onclick="supplementArchive(this)"><i class="fa fa-exclamation-circle"></i> 需补充</button>
+    <button type="button" class="btn btn-default" th:if="${canEdit}" th:attr="data-id=${archive.archiveId}" onclick="editItem(this)"><i class="fa fa-edit"></i> 编辑</button>
+</div>
+<th:block th:include="include :: footer" />
+<script src="/ruoyi/js/edu-preview.js"></script>
+<script th:inline="javascript">
+    var prefix = ctx + "edu/archive";
+    function refreshParent() { if (parent && parent.$ && parent.$.table) { parent.$.table.refresh(); } }
+    function closeCurrent() { var index = parent.layer.getFrameIndex(window.name); parent.layer.close(index); }
+    function readData(value) { return $(value).data("path") || $(value).data("id") || value || ""; }
+    function editItem(el) { parent.$.modal.open("修改档案", prefix + "/edit/" + readData(el), 820, 620); }
+    function firstFile(value) {
+        var urls = readData(value);
+        return urls.split(",")[0];
+    }
+    function viewFile(el) { eduPreview(firstFile(el)); }
+    function downloadFile(el) { eduDownload(firstFile(el)); }
+    function postAndClose(url, data) {
+        $.operate.post(url, data || {}, function(result) {
+            if (result.code == web_status.SUCCESS) { refreshParent(); closeCurrent(); }
+        });
+    }
+    function finishArchive(el) {
+        var id = readData(el);
+        layer.prompt({title: '填写档案编号', formType: 0}, function(text, index) {
+            layer.close(index);
+            postAndClose(prefix + "/finish/" + id, {"archiveCode": text});
+        });
+    }
+    function supplementArchive(el) {
+        var id = readData(el);
+        $.modal.confirm("确认标记该档案为需补充吗？", function() { postAndClose(prefix + "/supplement/" + id); });
+    }
+</script>
+</body>
+</html>

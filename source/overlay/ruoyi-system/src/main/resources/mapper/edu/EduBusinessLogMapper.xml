@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduBusinessLogMapper">
+
+    <resultMap type="EduBusinessLog" id="EduBusinessLogResult">
+        <id     property="logId"        column="log_id"        />
+        <result property="businessType" column="business_type" />
+        <result property="businessId"   column="business_id"   />
+        <result property="actionType"   column="action_type"   />
+        <result property="operator"     column="operator"      />
+        <result property="operateTime"  column="operate_time"  />
+        <result property="actionDesc"   column="action_desc"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <select id="selectEduBusinessLogList" parameterType="EduBusinessLog" resultMap="EduBusinessLogResult">
+        select log_id, business_type, business_id, action_type, operator, operate_time, action_desc, remark
+        from edu_business_log
+        <where>
+            <if test="businessType != null and businessType != ''">
+                AND business_type = #{businessType}
+            </if>
+            <if test="businessId != null">
+                AND business_id = #{businessId}
+            </if>
+            <if test="actionType != null and actionType != ''">
+                AND action_type = #{actionType}
+            </if>
+        </where>
+        order by operate_time desc, log_id desc
+    </select>
+
+    <insert id="insertEduBusinessLog" parameterType="EduBusinessLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into edu_business_log(
+            business_type, business_id, action_type, operator, operate_time, action_desc, remark
+        ) values (
+            #{businessType}, #{businessId}, #{actionType}, #{operator}, #{operateTime}, #{actionDesc}, #{remark}
+        )
+    </insert>
+</mapper>

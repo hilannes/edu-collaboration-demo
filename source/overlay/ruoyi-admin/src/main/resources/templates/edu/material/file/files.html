@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('材料文件')" />
+    <style>
+        body{background:#f5f7fb}
+        .edu-file-panel{padding:14px 16px 8px;background:#fff;border-bottom:1px solid #e5e9f0}
+        .edu-file-title{font-size:15px;font-weight:600;color:#1f2937;margin-bottom:4px}
+        .edu-file-sub{font-size:12px;color:#64748b}
+        .edu-upload-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+        .edu-upload-bar input[type=file]{display:inline-block;max-width:420px}
+        .edu-file-op .btn{margin:0 3px 4px 0}
+        .edu-empty{padding:32px;text-align:center;color:#64748b}
+        .edu-empty i{display:block;font-size:28px;color:#94a3b8;margin-bottom:8px}
+        .edu-load-error{margin:24px;padding:18px 20px;border:1px solid #f3c2c2;background:#fff7f7;color:#9f1239}
+        .edu-load-error i{margin-right:6px}
+        .file-locked{display:inline-block;margin-left:8px;color:#b45309}
+    </style>
+</head>
+<body>
+    <div th:if="${loadError != null}" class="edu-load-error">
+        <i class="fa fa-exclamation-circle"></i>
+        <span th:text="${loadError}">材料文件加载失败。</span>
+    </div>
+    <th:block th:if="${loadError == null}">
+    <div class="edu-file-panel">
+        <div class="edu-file-title" th:text="${#strings.isEmpty(submission.batchTitle) ? '材料申报' : submission.batchTitle}">材料申报</div>
+        <div class="edu-file-sub">
+            <span th:text="${#strings.isEmpty(submission.orgName) ? '提交机构未登记' : submission.orgName}">提交机构</span>
+            <span> · </span>
+            <span th:text="${submission.submitTime == null ? '提交时间未登记' : #dates.format(submission.submitTime, 'yyyy-MM-dd HH:mm')}">提交时间</span>
+            <span th:if="${locked}" class="file-locked"><i class="fa fa-lock"></i> 已审核/归档，文件已锁定</span>
+        </div>
+        <div class="edu-upload-bar" th:if="${!locked}">
+            <input id="materialFiles" type="file" multiple>
+            <button type="button" class="btn btn-primary btn-sm" onclick="uploadFiles()" shiro:hasPermission="edu:materialFile:upload"><i class="fa fa-upload"></i> 上传</button>
+            <span class="text-muted">支持 Word、PDF、Excel、图片、压缩包等材料，可一次选择多个文件。</span>
+        </div>
+    </div>
+    <div class="container-div" style="padding:12px;">
+        <div class="row">
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <input type="file" id="replaceFile" style="display:none">
+    </th:block>
+    <th:block th:include="include :: footer" />
+    <script src="/ruoyi/js/edu-preview.js"></script>
+    <script th:inline="javascript">
+        var loadError = [[${loadError != null}]];
+        var submissionId = [[${submission == null ? null : submission.submissionId}]];
+        var locked = [[${locked == null ? false : locked}]];
+        var uploadFlag = [[${@permission.hasPermi('edu:materialFile:upload')}]];
+        var replaceFlag = [[${@permission.hasPermi('edu:materialFile:replace')}]];
+        var removeFlag = [[${@permission.hasPermi('edu:materialFile:remove')}]];
+        var prefix = ctx + "edu/material/file";
+
+        $(function() {
+            if (loadError) {
+                return;
+            }
+            var options = {
+                url: prefix + "/list",
+                queryParams: function(params) {
+                    return {
+                        pageSize: params.limit,
+                        pageNum: params.offset / params.limit + 1,
+                        submissionId: submissionId
+                    };
+                },
+                modalName: "文件",
+                showSearch: false,
+                showRefresh: true,
+                showToggle: false,
+                showColumns: false,
+                pagination: false,
+                columns: [{
+                    field: 'originalName',
+                    title: '文件名称',
+                    formatter: function(value) {
+                        return '<i class="fa fa-file-o text-muted"></i> ' + $.table.tooltip(value, 38, "open");
+                    }
+                },
+                {
+                    field: 'fileType',
+                    title: '文件类型',
+                    align: 'center',
+                    width: 90,
+                    formatter: function(value) {
+                        return value ? value.toUpperCase() : '未知';
+                    }
+                },
+                {
+                    field: 'fileSize',
+                    title: '文件大小',
+                    align: 'center',
+                    width: 100,
+                    formatter: formatSize
+                },
+                {
+                    field: 'sourceModule',
+                    title: '来源业务',
+                    align: 'center',
+                    width: 110
+                },
+                {
+                    field: 'uploadTime',
+                    title: '上传/生成时间',
+                    align: 'center',
+                    width: 145,
+                    formatter: function(value) {
+                        return $.common.dateFormat(value, 'yyyy-MM-dd HH:mm');
+                    }
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    align: 'center',
+                    width: 100,
+                    formatter: function(value, row) {
+                        if (value === '1') return '<span class="label label-warning">锁定</span>';
+                        if (value === '3') return isArchive(row)
+                            ? '<span class="label label-default">压缩包·仅登记</span>'
+                            : '<span class="label label-default">仅登记</span>';
+                        return '<span class="label label-success">正常</span>';
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 230,
+                    formatter: function(value, row) {
+                        var actions = [];
+                        var hasPath = row.filePath && row.status !== '3';
+                        actions.push('<span class="edu-file-op">');
+                        if (hasPath) {
+                            actions.push('<a class="btn btn-info btn-xs" href="javascript:void(0)" onclick="viewFile(\'' + encodeURIComponent(row.filePath) + '\')"><i class="fa fa-eye"></i> 查看</a>');
+                            actions.push('<a class="btn btn-warning btn-xs" href="javascript:void(0)" onclick="downloadFile(\'' + encodeURIComponent(row.filePath) + '\')"><i class="fa fa-download"></i> 下载</a>');
+                        } else {
+                            actions.push('<a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="仅登记，无真实文件"><i class="fa fa-eye"></i> 查看</a>');
+                            actions.push('<a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="仅登记，无真实文件"><i class="fa fa-download"></i> 下载</a>');
+                        }
+                        if (!locked && row.status !== '1') {
+                            actions.push('<a class="btn btn-primary btn-xs ' + replaceFlag + '" href="javascript:void(0)" onclick="chooseReplace(\'' + row.fileId + '\')"><i class="fa fa-refresh"></i> 替换</a>');
+                            actions.push('<a class="btn btn-danger btn-xs ' + removeFlag + '" href="javascript:void(0)" onclick="removeFile(\'' + row.fileId + '\')"><i class="fa fa-trash"></i> 删除</a>');
+                        } else {
+                            actions.push('<a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="文件已锁定"><i class="fa fa-refresh"></i> 替换</a>');
+                            actions.push('<a class="btn btn-default btn-xs disabled" href="javascript:void(0)" title="文件已锁定"><i class="fa fa-trash"></i> 删除</a>');
+                        }
+                        actions.push('</span>');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function uploadFiles() {
+            var files = $("#materialFiles")[0].files;
+            if (!files || files.length === 0) {
+                $.modal.alertWarning("请先选择需要上传的材料文件。");
+                return;
+            }
+            var formData = new FormData();
+            $.each(files, function(index, file) {
+                formData.append("files", file);
+            });
+            $.modal.loading("正在上传材料，请稍候...");
+            $.ajax({
+                url: prefix + "/upload/" + submissionId,
+                type: "post",
+                data: formData,
+                cache: false,
+                contentType: false,
+                processData: false,
+                success: function(result) {
+                    $.modal.closeLoading();
+                    if (result.code === 0) {
+                        $("#materialFiles").val("");
+                        $.table.refresh();
+                    } else {
+                        $.modal.alertError(result.msg);
+                    }
+                }
+            });
+        }
+
+        function chooseReplace(fileId) {
+            $("#replaceFile").off("change").on("change", function() {
+                var file = this.files[0];
+                if (!file) return;
+                var formData = new FormData();
+                formData.append("file", file);
+                $.modal.loading("正在替换文件，请稍候...");
+                $.ajax({
+                    url: prefix + "/replace/" + fileId,
+                    type: "post",
+                    data: formData,
+                    cache: false,
+                    contentType: false,
+                    processData: false,
+                    success: function(result) {
+                        $.modal.closeLoading();
+                        $("#replaceFile").val("");
+                        if (result.code === 0) {
+                            $.table.refresh();
+                        } else {
+                            $.modal.alertError(result.msg);
+                        }
+                    }
+                });
+            }).click();
+        }
+
+        function removeFile(fileId) {
+            $.modal.confirm("确认删除该材料文件吗？", function() {
+                $.operate.post(prefix + "/remove/" + fileId, {}, function() {
+                    $.table.refresh();
+                });
+            });
+        }
+
+        function viewFile(encodedPath) {
+            eduPreview(decodeURIComponent(encodedPath || ""));
+        }
+        function downloadFile(encodedPath) {
+            eduDownload(decodeURIComponent(encodedPath || ""));
+        }
+        function isArchive(row) {
+            var name = ((row && row.originalName) || "").toLowerCase();
+            var type = ((row && row.fileType) || "").toLowerCase();
+            return /\.(zip|rar|7z|gz|tar)$/.test(name)
+                || ['zip', 'rar', '7z', 'gz', 'tar'].indexOf(type) >= 0;
+        }
+        function formatSize(value) {
+            var size = parseInt(value || 0, 10);
+            if (size <= 0) return '-';
+            if (size < 1024) return size + ' B';
+            if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+            return (size / 1024 / 1024).toFixed(1) + ' MB';
+        }
+    </script>
+</body>
+</html>

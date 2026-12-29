@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('会议活动详情')" />
+    <style>
+        .edu-detail{padding:18px 22px 72px;background:#f6f8fb;min-height:100%}
+        .edu-section{background:#fff;border:1px solid #e7eaf0;margin-bottom:12px;padding:16px 18px}
+        .edu-section-title{font-weight:700;color:#1f2d3d;margin-bottom:12px}
+        .edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+        .edu-item label{display:block;color:#7b8794;font-weight:400;margin-bottom:4px}
+        .edu-item div{color:#263238;line-height:1.7;word-break:break-all}
+        .edu-status{display:inline-block;padding:4px 10px;border-radius:3px;background:#eef6ff;color:#1f6fb2;font-weight:600}
+        .edu-file-op .btn{min-width:54px;margin:0 3px 4px 0}
+        .edu-actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7eb;padding:12px 22px;text-align:right;z-index:10}
+        .edu-actions .btn{min-width:88px;margin-left:8px}
+        @media (max-width: 720px){.edu-grid{grid-template-columns:1fr}.edu-actions{text-align:left}.edu-actions .btn{margin:4px 4px 0 0}}
+    </style>
+</head>
+<body>
+<div class="edu-detail">
+    <div class="edu-section">
+        <div class="edu-section-title">基础信息</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>会议主题</label><div th:text="${meeting.meetingTitle}">-</div></div>
+            <div class="edu-item"><label>会议类型</label><div th:text="${@dict.getLabel('edu_meeting_type', meeting.meetingType)}">-</div></div>
+            <div class="edu-item"><label>开始时间</label><div th:text="${meeting.startTime == null ? '-' : #dates.format(meeting.startTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+            <div class="edu-item"><label>结束时间</label><div th:text="${meeting.endTime == null ? '-' : #dates.format(meeting.endTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+            <div class="edu-item"><label>地点</label><div th:text="${meeting.location}">-</div></div>
+            <div class="edu-item"><label>负责人</label><div th:text="${meeting.owner}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">当前状态</div>
+        <div><span class="edu-status" th:text="${@dict.getLabel('edu_meeting_status', meeting.status)}">-</span></div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">文件清单</div>
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>文件名称</th>
+                    <th style="width:90px;">文件类型</th>
+                    <th style="width:90px;">文件大小</th>
+                    <th style="width:110px;">来源业务</th>
+                    <th style="width:145px;">上传/生成时间</th>
+                    <th style="width:90px;">状态</th>
+                    <th style="width:230px;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>会议文件登记</td>
+                    <td>会议文件</td>
+                    <td>-</td>
+                    <td>会议活动</td>
+                    <td th:text="${meeting.startTime == null ? '-' : #dates.format(meeting.startTime, 'yyyy-MM-dd HH:mm')}">-</td>
+                    <td><span th:class="${#strings.isEmpty(meeting.materialPackUrl) ? 'label label-default' : 'label label-success'}" th:text="${#strings.isEmpty(meeting.materialPackUrl) ? '仅登记' : '正常'}">仅登记</span></td>
+                    <td class="edu-file-op">
+                        <a th:class="${#strings.isEmpty(meeting.materialPackUrl) ? 'btn btn-default btn-xs disabled' : 'btn btn-info btn-xs'}" href="javascript:void(0)" th:attr="data-path=${meeting.materialPackUrl}" onclick="viewFile(this)" th:title="${#strings.isEmpty(meeting.materialPackUrl) ? '仅登记，无真实文件' : '查看会议文件'}"><i class="fa fa-eye"></i> 查看</a>
+                        <a th:class="${#strings.isEmpty(meeting.materialPackUrl) ? 'btn btn-default btn-xs disabled' : 'btn btn-warning btn-xs'}" href="javascript:void(0)" th:attr="data-path=${meeting.materialPackUrl}" onclick="downloadFile(this)" th:title="${#strings.isEmpty(meeting.materialPackUrl) ? '仅登记，无真实文件' : '下载会议文件'}"><i class="fa fa-download"></i> 下载</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" th:title="${meeting.status == '2' ? '会议已完成，文件登记已锁定' : '请通过编辑会议维护登记信息'}"><i class="fa fa-refresh"></i> 替换</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" th:title="${meeting.status == '2' ? '会议已完成，文件登记已锁定' : '请通过编辑会议维护登记信息'}"><i class="fa fa-trash"></i> 删除</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td>会议签到表</td>
+                    <td>签到表</td>
+                    <td>-</td>
+                    <td>会议活动</td>
+                    <td th:text="${meeting.endTime == null ? '-' : #dates.format(meeting.endTime, 'yyyy-MM-dd HH:mm')}">-</td>
+                    <td><span th:class="${#strings.isEmpty(meeting.signUrl) ? 'label label-default' : 'label label-success'}" th:text="${#strings.isEmpty(meeting.signUrl) ? '仅登记' : '正常'}">仅登记</span></td>
+                    <td class="edu-file-op">
+                        <a th:class="${#strings.isEmpty(meeting.signUrl) ? 'btn btn-default btn-xs disabled' : 'btn btn-info btn-xs'}" href="javascript:void(0)" th:attr="data-path=${meeting.signUrl}" onclick="viewFile(this)" th:title="${#strings.isEmpty(meeting.signUrl) ? '仅登记，无真实文件' : '查看签到表'}"><i class="fa fa-eye"></i> 查看</a>
+                        <a th:class="${#strings.isEmpty(meeting.signUrl) ? 'btn btn-default btn-xs disabled' : 'btn btn-warning btn-xs'}" href="javascript:void(0)" th:attr="data-path=${meeting.signUrl}" onclick="downloadFile(this)" th:title="${#strings.isEmpty(meeting.signUrl) ? '仅登记，无真实文件' : '下载签到表'}"><i class="fa fa-download"></i> 下载</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" th:title="${meeting.status == '2' ? '会议已完成，文件登记已锁定' : '请通过编辑会议维护登记信息'}"><i class="fa fa-refresh"></i> 替换</a>
+                        <a class="btn btn-default btn-xs disabled" href="javascript:void(0)" th:title="${meeting.status == '2' ? '会议已完成，文件登记已锁定' : '请通过编辑会议维护登记信息'}"><i class="fa fa-trash"></i> 删除</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">审核意见或办理记录</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>参会范围</label><div th:text="${meeting.attendeeScope}">-</div></div>
+            <div class="edu-item"><label>筹备事项</label><div th:text="${meeting.prepareItems}">-</div></div>
+            <div class="edu-item"><label>会后任务</label><div th:text="${#strings.isEmpty(meeting.followTasks) ? '暂无会后任务' : meeting.followTasks}">-</div></div>
+            <div class="edu-item"><label>主办科室</label><div th:text="${meeting.hostDept}">-</div></div>
+        </div>
+    </div>
+</div>
+<div class="edu-actions">
+    <button type="button" class="btn btn-info" th:if="${canStatus and meeting.status == '0'}" th:attr="data-id=${meeting.meetingId}" onclick="publish(this)"><i class="fa fa-bullhorn"></i> 发布</button>
+    <button type="button" class="btn btn-primary" th:if="${canStatus and meeting.status == '1'}" th:attr="data-id=${meeting.meetingId}" onclick="finish(this)"><i class="fa fa-check"></i> 完成</button>
+    <button type="button" class="btn btn-warning" th:if="${canStatus and meeting.status == '1'}" th:attr="data-id=${meeting.meetingId}" onclick="cancel(this)"><i class="fa fa-ban"></i> 取消</button>
+    <button type="button" class="btn btn-default" th:if="${canEdit}" th:attr="data-id=${meeting.meetingId}" onclick="editItem(this)"><i class="fa fa-edit"></i> 编辑</button>
+</div>
+<th:block th:include="include :: footer" />
+<script src="/ruoyi/js/edu-preview.js"></script>
+<script th:inline="javascript">
+    var prefix = ctx + "edu/meeting";
+    function refreshParent() { if (parent && parent.$ && parent.$.table) { parent.$.table.refresh(); } }
+    function closeCurrent() { var index = parent.layer.getFrameIndex(window.name); parent.layer.close(index); }
+    function readData(value) { return $(value).data("path") || $(value).data("id") || value || ""; }
+    function editItem(el) { parent.$.modal.open("修改会议活动", prefix + "/edit/" + readData(el), 820, 620); }
+    function firstFile(value) {
+        var urls = readData(value);
+        return urls.split(",")[0];
+    }
+    function viewFile(el) { eduPreview(firstFile(el)); }
+    function downloadFile(el) { eduDownload(firstFile(el)); }
+    function postAndClose(url) {
+        $.operate.post(url, {}, function(result) {
+            if (result.code == web_status.SUCCESS) { refreshParent(); closeCurrent(); }
+        });
+    }
+    function publish(el) { var id = readData(el); $.modal.confirm("确认发布该会议活动吗？", function() { postAndClose(prefix + "/publish/" + id); }); }
+    function finish(el) { var id = readData(el); $.modal.confirm("确认该会议活动已完成吗？", function() { postAndClose(prefix + "/finish/" + id); }); }
+    function cancel(el) { var id = readData(el); $.modal.confirm("确认取消该会议活动吗？", function() { postAndClose(prefix + "/cancel/" + id); }); }
+</script>
+</body>
+</html>

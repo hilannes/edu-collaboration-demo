@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('通知任务列表')" />
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="notice-task-form">
+                    <div class="select-list">
+                        <ul>
+                            <li>通知标题：<input type="text" name="noticeTitle"/></li>
+                            <li>通知类型：<select name="noticeType" th:with="type=${@dict.getType('edu_notice_type')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>状态：<select name="status" th:with="type=${@dict.getType('edu_notice_status')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.operate.add()" shiro:hasPermission="edu:noticeTask:add"><i class="fa fa-plus"></i> 新增</a>
+                <a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="edu:noticeTask:export"><i class="fa fa-download"></i> 导出</a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var editFlag = [[${@permission.hasPermi('edu:noticeTask:edit')}]];
+        var publishFlag = [[${@permission.hasPermi('edu:noticeTask:publish')}]];
+        var closeFlag = [[${@permission.hasPermi('edu:noticeTask:close')}]];
+        var noticeTypes = [[${@dict.getType('edu_notice_type')}]];
+        var noticeStatus = [[${@dict.getType('edu_notice_status')}]];
+        var prefix = ctx + "edu/notice/task";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                modalName: "通知任务",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'noticeId',
+                    title: '通知ID',
+                    visible: false
+                },
+                {
+                    field: 'noticeTitle',
+                    title: '通知标题',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 24, "open");
+                    }
+                },
+                {
+                    field: 'noticeType',
+                    title: '类型',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(noticeTypes, value);
+                    }
+                },
+                {
+                    field: 'publishTime',
+                    title: '发布时间',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.common.dateFormat(value, 'yyyy-MM-dd HH:mm:ss');
+                    }
+                },
+                {
+                    field: 'deadline',
+                    title: '截止时间',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.common.dateFormat(value, 'yyyy-MM-dd HH:mm:ss');
+                    }
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(noticeStatus, value);
+                    }
+                },
+                {
+                    field: 'contentSummary',
+                    title: '摘要',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 20, "open");
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 200,
+                    formatter: function(value, row) {
+                        var actions = [];
+                        if (row.status === '0') {
+                            actions.push('<a class="btn btn-info btn-xs ' + publishFlag + '" href="javascript:void(0)" onclick="publishNotice(\'' + row.noticeId + '\')"><i class="fa fa-bullhorn"></i>发布</a> ');
+                        }
+                        if (row.status === '1') {
+                            actions.push('<a class="btn btn-warning btn-xs ' + closeFlag + '" href="javascript:void(0)" onclick="closeNotice(\'' + row.noticeId + '\')"><i class="fa fa-ban"></i>关闭</a> ');
+                        }
+                        actions.push('<a class="btn btn-success btn-xs ' + editFlag + '" href="javascript:void(0)" onclick="$.operate.edit(\'' + row.noticeId + '\')"><i class="fa fa-edit"></i>修改</a> ');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function publishNotice(id) {
+            $.modal.confirm("确认发布该通知任务吗？", function() {
+                $.operate.post(prefix + "/publish/" + id, {});
+            });
+        }
+
+        function closeNotice(id) {
+            $.modal.confirm("确认关闭该通知任务吗？", function() {
+                $.operate.post(prefix + "/close/" + id, {});
+            });
+        }
+    </script>
+</body>
+</html>

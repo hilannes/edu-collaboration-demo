@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduMaterialSubmissionMapper">
+
+    <resultMap type="EduMaterialSubmission" id="EduMaterialSubmissionResult">
+        <id     property="submissionId"   column="submission_id"   />
+        <result property="batchId"        column="batch_id"        />
+        <result property="batchTitle"     column="batch_title"     />
+        <result property="orgId"          column="org_id"          />
+        <result property="orgName"        column="org_name"        />
+        <result property="submitter"      column="submitter"       />
+        <result property="contactPhone"   column="contact_phone"   />
+        <result property="fileCount"      column="file_count"      />
+        <result property="attachmentUrl"  column="attachment_url"  />
+        <result property="submitTime"     column="submit_time"     />
+        <result property="precheckStatus" column="precheck_status" />
+        <result property="precheckResult" column="precheck_result" />
+        <result property="auditStatus"    column="audit_status"    />
+        <result property="returnReason"   column="return_reason"   />
+        <result property="archiveCode"    column="archive_code"    />
+        <result property="createBy"       column="create_by"       />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateBy"       column="update_by"       />
+        <result property="updateTime"     column="update_time"     />
+        <result property="remark"         column="remark"          />
+    </resultMap>
+
+    <sql id="selectEduMaterialSubmissionVo">
+        select s.submission_id, s.batch_id, b.batch_title, s.org_id, o.org_name,
+               s.submitter, s.contact_phone, s.file_count, s.attachment_url,
+               s.submit_time, s.precheck_status, s.precheck_result, s.audit_status,
+               s.return_reason, s.archive_code, s.create_by, s.create_time,
+               s.update_by, s.update_time, s.remark
+        from edu_material_submission s
+        left join edu_material_batch b on s.batch_id = b.batch_id
+        left join edu_org o on s.org_id = o.org_id
+    </sql>
+
+    <select id="selectEduMaterialSubmissionList" parameterType="EduMaterialSubmission" resultMap="EduMaterialSubmissionResult">
+        <include refid="selectEduMaterialSubmissionVo"/>
+        <where>
+            <if test="batchId != null">
+                AND s.batch_id = #{batchId}
+            </if>
+            <if test="batchTitle != null and batchTitle != ''">
+                AND b.batch_title like concat('%', #{batchTitle}, '%')
+            </if>
+            <if test="orgId != null">
+                AND s.org_id = #{orgId}
+            </if>
+            <if test="orgName != null and orgName != ''">
+                AND o.org_name like concat('%', #{orgName}, '%')
+            </if>
+            <if test="submitter != null and submitter != ''">
+                AND s.submitter like concat('%', #{submitter}, '%')
+            </if>
+            <if test="precheckStatus != null and precheckStatus != ''">
+                AND s.precheck_status = #{precheckStatus}
+            </if>
+            <if test="auditStatus != null and auditStatus != ''">
+                AND s.audit_status = #{auditStatus}
+            </if>
+        </where>
+        order by s.submit_time desc, s.submission_id desc
+    </select>
+
+    <select id="selectEduMaterialSubmissionById" parameterType="Long" resultMap="EduMaterialSubmissionResult">
+        <include refid="selectEduMaterialSubmissionVo"/>
+        where s.submission_id = #{submissionId}
+    </select>
+
+    <select id="countSubmissionByBatchId" parameterType="Long" resultType="int">
+        select count(1) from edu_material_submission where batch_id = #{batchId}
+    </select>
+
+    <insert id="insertEduMaterialSubmission" parameterType="EduMaterialSubmission" useGeneratedKeys="true" keyProperty="submissionId">
+        insert into edu_material_submission(
+            <if test="batchId != null">batch_id,</if>
+            <if test="orgId != null">org_id,</if>
+            <if test="submitter != null and submitter != ''">submitter,</if>
+            <if test="contactPhone != null and contactPhone != ''">contact_phone,</if>
+            <if test="fileCount != null">file_count,</if>
+            <if test="attachmentUrl != null">attachment_url,</if>
+            <if test="submitTime != null">submit_time,</if>
+            <if test="precheckStatus != null and precheckStatus != ''">precheck_status,</if>
+            <if test="precheckResult != null and precheckResult != ''">precheck_result,</if>
+            <if test="auditStatus != null and auditStatus != ''">audit_status,</if>
+            <if test="returnReason != null and returnReason != ''">return_reason,</if>
+            <if test="archiveCode != null and archiveCode != ''">archive_code,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="batchId != null">#{batchId},</if>
+            <if test="orgId != null">#{orgId},</if>
+            <if test="submitter != null and submitter != ''">#{submitter},</if>
+            <if test="contactPhone != null and contactPhone != ''">#{contactPhone},</if>
+            <if test="fileCount != null">#{fileCount},</if>
+            <if test="attachmentUrl != null">#{attachmentUrl},</if>
+            <if test="submitTime != null">#{submitTime},</if>
+            <if test="precheckStatus != null and precheckStatus != ''">#{precheckStatus},</if>
+            <if test="precheckResult != null and precheckResult != ''">#{precheckResult},</if>
+            <if test="auditStatus != null and auditStatus != ''">#{auditStatus},</if>
+            <if test="returnReason != null and returnReason != ''">#{returnReason},</if>
+            <if test="archiveCode != null and archiveCode != ''">#{archiveCode},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateEduMaterialSubmission" parameterType="EduMaterialSubmission">
+        update edu_material_submission
+        <set>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="submitter != null and submitter != ''">submitter = #{submitter},</if>
+            <if test="contactPhone != null">contact_phone = #{contactPhone},</if>
+            <if test="fileCount != null">file_count = #{fileCount},</if>
+            <if test="attachmentUrl != null">attachment_url = #{attachmentUrl},</if>
+            <if test="submitTime != null">submit_time = #{submitTime},</if>
+            <if test="precheckStatus != null and precheckStatus != ''">precheck_status = #{precheckStatus},</if>
+            <if test="precheckResult != null">precheck_result = #{precheckResult},</if>
+            <if test="auditStatus != null and auditStatus != ''">audit_status = #{auditStatus},</if>
+            <if test="returnReason != null">return_reason = #{returnReason},</if>
+            <if test="archiveCode != null">archive_code = #{archiveCode},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where submission_id = #{submissionId}
+    </update>
+
+    <delete id="deleteEduMaterialSubmissionByIds" parameterType="Long">
+        delete from edu_material_submission where submission_id in
+        <foreach collection="array" item="submissionId" open="(" separator="," close=")">
+            #{submissionId}
+        </foreach>
+    </delete>
+</mapper>

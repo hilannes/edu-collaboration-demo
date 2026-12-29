@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduArchiveMapper">
+
+    <resultMap type="EduArchive" id="EduArchiveResult">
+        <id     property="archiveId"       column="archive_id"       />
+        <result property="archiveTitle"    column="archive_title"    />
+        <result property="archiveType"     column="archive_type"     />
+        <result property="sourceType"      column="source_type"      />
+        <result property="sourceId"        column="source_id"        />
+        <result property="orgId"           column="org_id"           />
+        <result property="orgName"         column="org_name"         />
+        <result property="archiveYear"     column="archive_year"     />
+        <result property="archiveCode"     column="archive_code"     />
+        <result property="fileUrl"         column="file_url"         />
+        <result property="storageLocation" column="storage_location" />
+        <result property="archiveTime"     column="archive_time"     />
+        <result property="status"          column="status"           />
+        <result property="keywords"        column="keywords"         />
+        <result property="createBy"        column="create_by"        />
+        <result property="createTime"      column="create_time"      />
+        <result property="updateBy"        column="update_by"        />
+        <result property="updateTime"      column="update_time"      />
+        <result property="remark"          column="remark"           />
+    </resultMap>
+
+    <sql id="selectEduArchiveVo">
+        select a.archive_id, a.archive_title, a.archive_type, a.source_type,
+               a.source_id, a.org_id, o.org_name, a.archive_year, a.archive_code,
+               a.file_url, a.storage_location, a.archive_time, a.status,
+               a.keywords, a.create_by, a.create_time, a.update_by, a.update_time,
+               a.remark
+        from edu_archive a
+        left join edu_org o on a.org_id = o.org_id
+    </sql>
+
+    <select id="selectEduArchiveList" parameterType="EduArchive" resultMap="EduArchiveResult">
+        <include refid="selectEduArchiveVo"/>
+        <where>
+            <if test="archiveTitle != null and archiveTitle != ''">
+                AND a.archive_title like concat('%', #{archiveTitle}, '%')
+            </if>
+            <if test="archiveType != null and archiveType != ''">
+                AND a.archive_type = #{archiveType}
+            </if>
+            <if test="sourceType != null and sourceType != ''">
+                AND a.source_type = #{sourceType}
+            </if>
+            <if test="orgId != null">
+                AND a.org_id = #{orgId}
+            </if>
+            <if test="archiveYear != null and archiveYear != ''">
+                AND a.archive_year = #{archiveYear}
+            </if>
+            <if test="archiveCode != null and archiveCode != ''">
+                AND a.archive_code like concat('%', #{archiveCode}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND a.status = #{status}
+            </if>
+            <if test="keywords != null and keywords != ''">
+                AND (a.keywords like concat('%', #{keywords}, '%') or a.archive_title like concat('%', #{keywords}, '%') or a.remark like concat('%', #{keywords}, '%'))
+            </if>
+        </where>
+        order by a.archive_year desc, a.archive_id desc
+    </select>
+
+    <select id="selectEduArchiveById" parameterType="Long" resultMap="EduArchiveResult">
+        <include refid="selectEduArchiveVo"/>
+        where a.archive_id = #{archiveId}
+    </select>
+
+    <insert id="insertEduArchive" parameterType="EduArchive" useGeneratedKeys="true" keyProperty="archiveId">
+        insert into edu_archive(
+            <if test="archiveTitle != null and archiveTitle != ''">archive_title,</if>
+            <if test="archiveType != null and archiveType != ''">archive_type,</if>
+            <if test="sourceType != null and sourceType != ''">source_type,</if>
+            <if test="sourceId != null">source_id,</if>
+            <if test="orgId != null">org_id,</if>
+            <if test="archiveYear != null and archiveYear != ''">archive_year,</if>
+            <if test="archiveCode != null and archiveCode != ''">archive_code,</if>
+            <if test="fileUrl != null and fileUrl != ''">file_url,</if>
+            <if test="storageLocation != null and storageLocation != ''">storage_location,</if>
+            <if test="archiveTime != null">archive_time,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="keywords != null and keywords != ''">keywords,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="archiveTitle != null and archiveTitle != ''">#{archiveTitle},</if>
+            <if test="archiveType != null and archiveType != ''">#{archiveType},</if>
+            <if test="sourceType != null and sourceType != ''">#{sourceType},</if>
+            <if test="sourceId != null">#{sourceId},</if>
+            <if test="orgId != null">#{orgId},</if>
+            <if test="archiveYear != null and archiveYear != ''">#{archiveYear},</if>
+            <if test="archiveCode != null and archiveCode != ''">#{archiveCode},</if>
+            <if test="fileUrl != null and fileUrl != ''">#{fileUrl},</if>
+            <if test="storageLocation != null and storageLocation != ''">#{storageLocation},</if>
+            <if test="archiveTime != null">#{archiveTime},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="keywords != null and keywords != ''">#{keywords},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateEduArchive" parameterType="EduArchive">
+        update edu_archive
+        <set>
+            <if test="archiveTitle != null and archiveTitle != ''">archive_title = #{archiveTitle},</if>
+            <if test="archiveType != null and archiveType != ''">archive_type = #{archiveType},</if>
+            <if test="sourceType != null and sourceType != ''">source_type = #{sourceType},</if>
+            <if test="sourceId != null">source_id = #{sourceId},</if>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="archiveYear != null">archive_year = #{archiveYear},</if>
+            <if test="archiveCode != null">archive_code = #{archiveCode},</if>
+            <if test="fileUrl != null">file_url = #{fileUrl},</if>
+            <if test="storageLocation != null">storage_location = #{storageLocation},</if>
+            <if test="archiveTime != null">archive_time = #{archiveTime},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="keywords != null">keywords = #{keywords},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where archive_id = #{archiveId}
+    </update>
+
+    <delete id="deleteEduArchiveByIds" parameterType="Long">
+        delete from edu_archive where archive_id in
+        <foreach collection="array" item="archiveId" open="(" separator="," close=")">
+            #{archiveId}
+        </foreach>
+    </delete>
+</mapper>

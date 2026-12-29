@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('修改材料提交')" />
+    <th:block th:include="include :: datetimepicker-css" />
+    <style>
+        .edu-file-box{border:1px dashed #cfd8e3;border-radius:6px;padding:12px;background:#f8fafc}
+        .edu-file-actions{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+        .edu-file-path{font-size:12px;color:#64748b;word-break:break-all;margin-top:6px}
+        .edu-form-note{margin:0 0 18px;padding:12px 14px;border:1px solid #d8e7ed;border-left:4px solid #1f7a8c;background:#f7fbfc;color:#35515b;border-radius:4px}
+        .edu-readonly-text{padding-top:7px;color:#253f4a;font-weight:600}
+        .edu-readonly-sub{display:block;margin-top:4px;color:#71828a;font-size:12px;font-weight:400}
+    </style>
+</head>
+<body class="white-bg">
+    <div class="wrapper wrapper-content animated fadeInRight ibox-content">
+        <form class="form-horizontal m" id="form-submission-edit" th:object="${submission}">
+            <input name="submissionId" th:field="*{submissionId}" type="hidden">
+            <div class="edu-form-note">
+                请先确认申报入口、提交人和联系方式，再通过“管理材料文件”上传、查看、下载或替换文件。审核通过或归档后的材料应联系教务处处理。
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">申报入口：</label>
+                <div class="col-sm-8">
+                    <select name="batchId" class="form-control m-b" th:field="*{batchId}" required th:disabled="${!eduStaff}">
+                        <option th:each="batch : ${batches}" th:text="${batch.batchTitle}" th:value="${batch.batchId}"></option>
+                    </select>
+                    <input th:if="${!eduStaff}" type="hidden" name="batchId" th:field="*{batchId}">
+                </div>
+            </div>
+            <div class="form-group" th:if="${eduStaff}">
+                <label class="col-sm-3 control-label is-required">提交机构：</label>
+                <div class="col-sm-8">
+                    <select name="orgId" class="form-control m-b" th:field="*{orgId}" required>
+                        <option th:each="org : ${orgs}" th:text="${org.orgName}" th:value="${org.orgId}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" th:if="${!eduStaff}">
+                <label class="col-sm-3 control-label is-required">所属学院：</label>
+                <div class="col-sm-8">
+                    <input type="hidden" name="orgId" th:field="*{orgId}">
+                    <div class="edu-readonly-text">
+                        <span th:text="${currentOrg != null ? currentOrg.orgName : submission.orgName}">所属学院</span>
+                        <span class="edu-readonly-sub">学院账号只能维护本学院提交记录。</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">提交人：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="submitter" th:field="*{submitter}" maxlength="50" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">联系方式：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="contactPhone" th:field="*{contactPhone}" maxlength="30" placeholder="无明确电话可不填">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">材料文件：</label>
+                <div class="col-sm-8">
+                    <div class="edu-file-box">
+                        <input id="attachmentUrl" name="attachmentUrl" type="hidden" th:field="*{attachmentUrl}">
+                        <input id="fileCount" name="fileCount" type="hidden" th:field="*{fileCount}">
+                        <div class="edu-file-actions">
+                            <button type="button" class="btn btn-info btn-sm" th:attr="data-id=${submission.submissionId}" onclick="manageFiles(this)"><i class="fa fa-folder-open-o"></i> 管理材料文件</button>
+                        </div>
+                        <div id="attachmentPreview" class="edu-file-path" th:text="*{attachmentUrl}">暂无材料文件</div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">提交时间：</label>
+                <div class="col-sm-8">
+                    <div class="input-group date">
+                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                        <input class="form-control" type="text" name="submitTime" id="submitTime" th:value="${#dates.format(submission.submitTime, 'yyyy-MM-dd HH:mm:ss')}">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" th:if="${eduStaff}">
+                <label class="col-sm-3 control-label">预审状态：</label>
+                <div class="col-sm-8">
+                    <div class="radio-box" th:each="dict : ${@dict.getType('edu_precheck_status')}">
+                        <input type="radio" th:id="|precheck_${dict.dictCode}|" name="precheckStatus" th:value="${dict.dictValue}" th:field="*{precheckStatus}">
+                        <label th:for="|precheck_${dict.dictCode}|" th:text="${dict.dictLabel}"></label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" th:if="${eduStaff}">
+                <label class="col-sm-3 control-label">预审结果：</label>
+                <div class="col-sm-8">
+                    <textarea name="precheckResult" class="form-control" rows="3">[[*{precheckResult}]]</textarea>
+                </div>
+            </div>
+            <div class="form-group" th:if="${eduStaff}">
+                <label class="col-sm-3 control-label">审核状态：</label>
+                <div class="col-sm-8">
+                    <div class="radio-box" th:each="dict : ${@dict.getType('edu_audit_status')}">
+                        <input type="radio" th:id="|audit_${dict.dictCode}|" name="auditStatus" th:value="${dict.dictValue}" th:field="*{auditStatus}">
+                        <label th:for="|audit_${dict.dictCode}|" th:text="${dict.dictLabel}"></label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" th:if="${eduStaff}">
+                <label class="col-sm-3 control-label">退回原因：</label>
+                <div class="col-sm-8">
+                    <textarea name="returnReason" class="form-control" rows="3">[[*{returnReason}]]</textarea>
+                </div>
+            </div>
+            <div class="form-group" th:if="${eduStaff}">
+                <label class="col-sm-3 control-label">归档编号：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="archiveCode" th:field="*{archiveCode}" maxlength="80">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">备注：</label>
+                <div class="col-sm-8">
+                    <textarea name="remark" class="form-control">[[*{remark}]]</textarea>
+                </div>
+            </div>
+        </form>
+    </div>
+    <th:block th:include="include :: footer" />
+    <th:block th:include="include :: datetimepicker-js" />
+    <script type="text/javascript">
+        var prefix = ctx + "edu/material/submission";
+
+        $("#form-submission-edit").validate({ focusCleanup: true });
+        $("#submitTime").datetimepicker({ format: "yyyy-mm-dd hh:ii:ss", autoclose: true });
+
+        function manageFiles(el) {
+            var id = $(el).data("id") || el || "";
+            $.modal.open("材料文件", ctx + "edu/material/file/" + id, 980, 620);
+        }
+
+        function submitHandler() {
+            if ($.validate.form()) {
+                $.operate.save(prefix + "/edit", $('#form-submission-edit').serialize());
+            }
+        }
+    </script>
+</body>
+</html>

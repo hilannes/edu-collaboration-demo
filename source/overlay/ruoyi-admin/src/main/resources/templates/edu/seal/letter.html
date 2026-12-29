@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('介绍信预览')" />
+    <style>
+        body{background:#f3f5f7;color:#1f2d3d}
+        .letter-wrap{max-width:720px;margin:22px auto 80px;background:#fff;border:1px solid #dfe5ec;padding:42px 52px;box-shadow:0 8px 22px rgba(15,35,55,.08)}
+        .letter-title{text-align:center;font-size:24px;font-weight:700;margin-bottom:10px}
+        .letter-code{text-align:center;color:#6b7785;margin-bottom:34px}
+        .letter-content{white-space:pre-wrap;line-height:2;font-size:15px;min-height:260px}
+        .letter-footer{text-align:right;margin-top:36px;line-height:2}
+        .letter-actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7eb;padding:12px 22px;text-align:right}
+        .letter-actions .btn{min-width:86px;margin-left:8px}
+        @media print{.letter-actions{display:none}.letter-wrap{box-shadow:none;border:0;margin:0 auto;padding:30px 40px}body{background:#fff}}
+    </style>
+</head>
+<body>
+<div class="letter-wrap">
+    <div class="letter-title">介绍信</div>
+    <div class="letter-code" th:text="${#strings.isEmpty(seal.letterCode) ? '审核通过后生成编号' : seal.letterCode}">JWXT-20260617-0001</div>
+    <div class="letter-content" th:text="${#strings.isEmpty(seal.letterContent) ? '该申请尚未审核通过，暂不能生成正式介绍信。' : seal.letterContent}">介绍信正文</div>
+    <div class="letter-footer">
+        <div>示例大学教务处</div>
+        <div th:text="${seal.letterGenerateTime == null ? '' : #dates.format(seal.letterGenerateTime, 'yyyy年MM月dd日')}"></div>
+    </div>
+</div>
+<div class="letter-actions">
+    <button type="button" class="btn btn-primary" th:if="${seal.auditStatus == '3' or seal.auditStatus == '4'}" onclick="window.print()"><i class="fa fa-print"></i> 打印</button>
+    <button type="button" class="btn btn-default" onclick="closeCurrent()"><i class="fa fa-close"></i> 关闭</button>
+</div>
+<th:block th:include="include :: footer" />
+<script>
+    function closeCurrent() {
+        var index = parent.layer.getFrameIndex(window.name);
+        parent.layer.close(index);
+    }
+</script>
+</body>
+</html>

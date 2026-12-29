@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduMaterialFileMapper">
+
+    <resultMap type="EduMaterialFile" id="EduMaterialFileResult">
+        <id     property="fileId"       column="file_id"       />
+        <result property="batchId"      column="batch_id"      />
+        <result property="submissionId" column="submission_id" />
+        <result property="itemId"       column="item_id"       />
+        <result property="originalName" column="original_name" />
+        <result property="storedName"   column="stored_name"   />
+        <result property="filePath"     column="file_path"     />
+        <result property="fileSize"     column="file_size"     />
+        <result property="fileType"     column="file_type"     />
+        <result property="uploadBy"     column="upload_by"     />
+        <result property="uploadTime"   column="upload_time"   />
+        <result property="status"       column="status"        />
+        <result property="sourceModule" column="source_module" />
+        <result property="batchTitle"   column="batch_title"   />
+        <result property="orgName"      column="org_name"      />
+        <result property="auditStatus"  column="audit_status"  />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectEduMaterialFileVo">
+        select f.file_id, f.batch_id, f.submission_id, f.item_id, f.original_name, f.stored_name,
+               f.file_path, f.file_size, f.file_type, f.upload_by, f.upload_time, f.status,
+               f.source_module, f.create_by, f.create_time, f.update_by, f.update_time, f.remark,
+               b.batch_title, o.org_name, s.audit_status
+        from edu_material_file f
+        left join edu_material_submission s on f.submission_id = s.submission_id
+        left join edu_material_batch b on f.batch_id = b.batch_id
+        left join edu_org o on s.org_id = o.org_id
+    </sql>
+
+    <select id="selectEduMaterialFileList" parameterType="EduMaterialFile" resultMap="EduMaterialFileResult">
+        <include refid="selectEduMaterialFileVo"/>
+        <where>
+            <if test="submissionId != null">AND f.submission_id = #{submissionId}</if>
+            <if test="batchId != null">AND f.batch_id = #{batchId}</if>
+            <if test="originalName != null and originalName != ''">AND f.original_name like concat('%', #{originalName}, '%')</if>
+            <if test="status != null and status != ''">AND f.status = #{status}</if>
+            AND f.status != '2'
+        </where>
+        order by f.upload_time desc, f.file_id desc
+    </select>
+
+    <select id="selectEduMaterialFileById" parameterType="Long" resultMap="EduMaterialFileResult">
+        <include refid="selectEduMaterialFileVo"/>
+        where f.file_id = #{fileId}
+    </select>
+
+    <select id="countBySubmissionId" parameterType="Long" resultType="int">
+        select count(1) from edu_material_file where submission_id = #{submissionId} and status != '2'
+    </select>
+
+    <select id="selectAttachmentUrlBySubmissionId" parameterType="Long" resultType="String">
+        select group_concat(file_path order by upload_time desc separator ',')
+        from edu_material_file
+        where submission_id = #{submissionId} and status != '2'
+    </select>
+
+    <select id="selectOrgIdByLoginName" parameterType="String" resultType="Long">
+        select org_id from edu_org_contact where login_name = #{loginName} and status = '0' limit 1
+    </select>
+
+    <select id="countAllowedSubmission" resultType="int">
+        select count(1) from edu_material_submission
+        where submission_id = #{submissionId} and org_id = #{orgId}
+    </select>
+
+    <insert id="insertEduMaterialFile" parameterType="EduMaterialFile" useGeneratedKeys="true" keyProperty="fileId">
+        insert into edu_material_file(
+            batch_id, submission_id, item_id, original_name, stored_name, file_path, file_size,
+            file_type, upload_by, upload_time, status, source_module, create_by, create_time, remark
+        )values(
+            #{batchId}, #{submissionId}, #{itemId}, #{originalName}, #{storedName}, #{filePath}, #{fileSize},
+            #{fileType}, #{uploadBy}, #{uploadTime}, #{status}, #{sourceModule}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateEduMaterialFile" parameterType="EduMaterialFile">
+        update edu_material_file
+        <set>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="submissionId != null">submission_id = #{submissionId},</if>
+            <if test="itemId != null">item_id = #{itemId},</if>
+            <if test="originalName != null">original_name = #{originalName},</if>
+            <if test="storedName != null">stored_name = #{storedName},</if>
+            <if test="filePath != null">file_path = #{filePath},</if>
+            <if test="fileSize != null">file_size = #{fileSize},</if>
+            <if test="fileType != null">file_type = #{fileType},</if>
+            <if test="uploadBy != null">upload_by = #{uploadBy},</if>
+            <if test="uploadTime != null">upload_time = #{uploadTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="sourceModule != null">source_module = #{sourceModule},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where file_id = #{fileId}
+    </update>
+
+    <update id="deleteEduMaterialFileById" parameterType="Long">
+        update edu_material_file set status = '2', update_time = sysdate() where file_id = #{fileId}
+    </update>
+</mapper>

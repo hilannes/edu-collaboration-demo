@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('通知回执详情')" />
+    <style>
+        .edu-detail{padding:18px 22px 72px;background:#f6f8fb;min-height:100%}
+        .edu-section{background:#fff;border:1px solid #e7eaf0;margin-bottom:12px;padding:16px 18px}
+        .edu-section-title{font-weight:700;color:#1f2d3d;margin-bottom:12px}
+        .edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+        .edu-item label{display:block;color:#7b8794;font-weight:400;margin-bottom:4px}
+        .edu-item div{color:#263238;line-height:1.7;word-break:break-all}
+        .edu-status{display:inline-block;padding:4px 10px;border-radius:3px;background:#eef6ff;color:#1f6fb2;font-weight:600}
+        .edu-actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7eb;padding:12px 22px;text-align:right;z-index:10}
+        .edu-actions .btn{min-width:88px;margin-left:8px}
+        @media (max-width: 720px){.edu-grid{grid-template-columns:1fr}.edu-actions{text-align:left}.edu-actions .btn{margin:4px 4px 0 0}}
+    </style>
+</head>
+<body>
+<div class="edu-detail">
+    <div class="edu-section">
+        <div class="edu-section-title">基础信息</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>通知标题</label><div th:text="${receipt.noticeTitle}">-</div></div>
+            <div class="edu-item"><label>机构</label><div th:text="${receipt.orgName}">-</div></div>
+            <div class="edu-item"><label>接收人</label><div th:text="${receipt.receiver}">-</div></div>
+            <div class="edu-item"><label>催办次数</label><div th:text="${receipt.urgeCount == null ? 0 : receipt.urgeCount}">0</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">当前状态</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>阅读状态</label><div><span class="edu-status" th:text="${@dict.getLabel('edu_read_status', receipt.readStatus)}">-</span></div></div>
+            <div class="edu-item"><label>回执状态</label><div><span class="edu-status" th:text="${@dict.getLabel('edu_receipt_status', receipt.receiptStatus)}">-</span></div></div>
+            <div class="edu-item"><label>阅读时间</label><div th:text="${receipt.readTime == null ? '-' : #dates.format(receipt.readTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+            <div class="edu-item"><label>回执时间</label><div th:text="${receipt.receiptTime == null ? '-' : #dates.format(receipt.receiptTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">文件说明</div>
+        <div>本回执记录主要用于确认通知阅读和反馈，不直接承载文件；如需查看通知文件，请回到通知任务中的文件登记信息。</div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">审核意见或办理记录</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>回执内容</label><div th:text="${#strings.isEmpty(receipt.receiptContent) ? '暂无回执内容' : receipt.receiptContent}">-</div></div>
+            <div class="edu-item"><label>最近催办</label><div th:text="${receipt.lastUrgeTime == null ? '-' : #dates.format(receipt.lastUrgeTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+        </div>
+    </div>
+</div>
+<div class="edu-actions">
+    <button type="button" class="btn btn-info" th:if="${canStatus and receipt.readStatus == '0'}" th:attr="data-id=${receipt.receiptId}" onclick="markRead(this)"><i class="fa fa-eye"></i> 标记已读</button>
+    <button type="button" class="btn btn-primary" th:if="${canStatus and receipt.receiptStatus == '0'}" th:attr="data-id=${receipt.receiptId}" onclick="submitReceipt(this)"><i class="fa fa-check"></i> 提交回执</button>
+    <button type="button" class="btn btn-warning" th:if="${canStatus and receipt.receiptStatus == '0'}" th:attr="data-id=${receipt.receiptId}" onclick="urgeReceipt(this)"><i class="fa fa-bell"></i> 催办</button>
+    <button type="button" class="btn btn-default" th:if="${canEdit}" th:attr="data-id=${receipt.receiptId}" onclick="editItem(this)"><i class="fa fa-edit"></i> 编辑</button>
+</div>
+<th:block th:include="include :: footer" />
+<script th:inline="javascript">
+    var prefix = ctx + "edu/notice/receipt";
+    function refreshParent() { if (parent && parent.$ && parent.$.table) { parent.$.table.refresh(); } }
+    function closeCurrent() { var index = parent.layer.getFrameIndex(window.name); parent.layer.close(index); }
+    function readId(el) { return $(el).data("id") || el || ""; }
+    function editItem(el) { parent.$.modal.open("修改通知回执", prefix + "/edit/" + readId(el), 820, 620); }
+    function postAndClose(url, data) {
+        $.operate.post(url, data || {}, function(result) {
+            if (result.code == web_status.SUCCESS) { refreshParent(); closeCurrent(); }
+        });
+    }
+    function markRead(el) { postAndClose(prefix + "/read/" + readId(el)); }
+    function submitReceipt(el) {
+        var id = readId(el);
+        layer.prompt({title: '填写回执内容', formType: 2}, function(text, index) {
+            layer.close(index);
+            postAndClose(prefix + "/submit/" + id, {"receiptContent": text});
+        });
+    }
+    function urgeReceipt(el) { var id = readId(el); $.modal.confirm("确认催办该回执吗？", function() { postAndClose(prefix + "/urge/" + id); }); }
+</script>
+</body>
+</html>

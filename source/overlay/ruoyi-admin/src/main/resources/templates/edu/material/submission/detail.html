@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('材料提交详情')" />
+    <style>
+        .edu-detail{padding:18px 22px 72px;background:#f6f8fb;min-height:100%}
+        .edu-section{background:#fff;border:1px solid #e7eaf0;margin-bottom:12px;padding:16px 18px}
+        .edu-section-title{font-weight:700;color:#1f2d3d;margin-bottom:12px}
+        .edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+        .edu-item label{display:block;color:#7b8794;font-weight:400;margin-bottom:4px}
+        .edu-item div{color:#263238;line-height:1.7;word-break:break-all}
+        .edu-status{display:inline-block;padding:4px 10px;border-radius:3px;background:#eef6ff;color:#1f6fb2;font-weight:600}
+        .edu-empty{color:#9aa3ad}
+        .edu-hint{margin-bottom:12px;color:#52616f;background:#f4f8fa;border-left:4px solid #1f7a8c;padding:10px 12px}
+        .edu-actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7eb;padding:12px 22px;text-align:right;z-index:10}
+        .edu-actions .btn{min-width:88px;margin-left:8px}
+        @media (max-width: 720px){.edu-grid{grid-template-columns:1fr}.edu-actions{text-align:left}.edu-actions .btn{margin:4px 4px 0 0}}
+    </style>
+</head>
+<body>
+<div class="edu-detail">
+    <div class="edu-hint">材料提交详情聚焦本次申报入口的收件、文件数量、预审、退回、审核和归档。</div>
+    <div class="edu-section">
+        <div class="edu-section-title">申报入口与提交信息</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>申报入口</label><div th:text="${submission.batchTitle}">-</div></div>
+            <div class="edu-item"><label>提交机构</label><div th:text="${submission.orgName}">-</div></div>
+            <div class="edu-item"><label>提交人</label><div th:text="${submission.submitter}">-</div></div>
+            <div class="edu-item"><label>提交时间</label><div th:text="${#dates.format(submission.submitTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">预审、审核与归档状态</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>预审状态</label><div><span class="edu-status" th:text="${@dict.getLabel('edu_precheck_status', submission.precheckStatus)}">-</span></div></div>
+            <div class="edu-item"><label>审核状态</label><div><span class="edu-status" th:text="${@dict.getLabel('edu_audit_status', submission.auditStatus)}">-</span></div></div>
+            <div class="edu-item"><label>材料数量</label><div th:text="${submission.fileCount == null ? 0 : submission.fileCount}">0</div></div>
+            <div class="edu-item"><label>归档编号</label><div th:text="${#strings.isEmpty(submission.archiveCode) ? '暂未归档' : submission.archiveCode}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">材料文件</div>
+        <div th:if="${#strings.isEmpty(submission.attachmentUrl)}" class="edu-empty">当前提交记录暂无材料文件。</div>
+        <div th:unless="${#strings.isEmpty(submission.attachmentUrl)}" th:text="${submission.attachmentUrl}">-</div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">预审结果与退回意见</div>
+        <div class="edu-grid">
+            <div class="edu-item"><label>预审结果</label><div th:text="${#strings.isEmpty(submission.precheckResult) ? '暂无预审记录' : submission.precheckResult}">-</div></div>
+            <div class="edu-item"><label>退回原因</label><div th:text="${#strings.isEmpty(submission.returnReason) ? '暂无退回意见' : submission.returnReason}">-</div></div>
+            <div class="edu-item"><label>创建人</label><div th:text="${submission.createBy}">-</div></div>
+            <div class="edu-item"><label>更新时间</label><div th:text="${submission.updateTime == null ? '-' : #dates.format(submission.updateTime, 'yyyy-MM-dd HH:mm')}">-</div></div>
+        </div>
+    </div>
+    <div class="edu-section">
+        <div class="edu-section-title">办理记录</div>
+        <table class="table table-striped table-bordered" th:if="${businessLogs != null and !businessLogs.isEmpty()}">
+            <thead>
+                <tr>
+                    <th style="width:120px;">操作类型</th>
+                    <th style="width:110px;">操作人</th>
+                    <th style="width:150px;">操作时间</th>
+                    <th>操作说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="log : ${businessLogs}">
+                    <td th:text="${log.actionType}">操作类型</td>
+                    <td th:text="${log.operator}">操作人</td>
+                    <td th:text="${log.operateTime == null ? '-' : #dates.format(log.operateTime, 'yyyy-MM-dd HH:mm')}">操作时间</td>
+                    <td th:text="${#strings.isEmpty(log.actionDesc) ? '-' : log.actionDesc}">操作说明</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="edu-empty" th:if="${businessLogs == null or businessLogs.isEmpty()}">暂无办理记录。</div>
+    </div>
+</div>
+<div class="edu-actions">
+    <button type="button" class="btn btn-info" th:if="${canFile}" th:attr="data-id=${submission.submissionId}" onclick="manageFiles(this)"><i class="fa fa-folder-open-o"></i> 查看材料</button>
+    <button type="button" class="btn btn-info" th:if="${canPrecheck and submission.precheckStatus != '1'}" th:attr="data-id=${submission.submissionId}" onclick="precheck(this)"><i class="fa fa-check-square-o"></i> 预审</button>
+    <button type="button" class="btn btn-primary" th:if="${canAudit and submission.auditStatus == '1'}" th:attr="data-id=${submission.submissionId}" onclick="approve(this)"><i class="fa fa-check"></i> 审核通过</button>
+    <button type="button" class="btn btn-warning" th:if="${canAudit and submission.auditStatus == '1'}" th:attr="data-id=${submission.submissionId}" onclick="returnBack(this)"><i class="fa fa-reply"></i> 退回修改</button>
+    <button type="button" class="btn btn-success" th:if="${canArchive and submission.auditStatus == '3'}" th:attr="data-id=${submission.submissionId}" onclick="archiveItem(this)"><i class="fa fa-archive"></i> 归档</button>
+    <button type="button" class="btn btn-default" th:if="${canEdit}" th:attr="data-id=${submission.submissionId}" onclick="editItem(this)"><i class="fa fa-edit"></i> 编辑</button>
+</div>
+<th:block th:include="include :: footer" />
+<script th:inline="javascript">
+    var prefix = ctx + "edu/material/submission";
+    function refreshParent() {
+        if (parent && parent.$ && parent.$.table) { parent.$.table.refresh(); }
+    }
+    function closeCurrent() {
+        var index = parent.layer.getFrameIndex(window.name);
+        parent.layer.close(index);
+    }
+    function readId(el) {
+        return $(el).data("id") || el || "";
+    }
+    function manageFiles(el) {
+        parent.$.modal.open("材料文件", ctx + "edu/material/file/" + readId(el), 980, 620);
+    }
+    function editItem(el) {
+        parent.$.modal.open("修改材料提交记录", prefix + "/edit/" + readId(el), 800, 560);
+    }
+    function postAndClose(url, data) {
+        $.operate.post(url, data || {}, function(result) {
+            if (result.code == web_status.SUCCESS) {
+                refreshParent();
+                closeCurrent();
+            }
+        });
+    }
+    function precheck(el) {
+        var id = readId(el);
+        $.modal.confirm("确认该材料通过基础预审吗？", function() { postAndClose(prefix + "/precheck/" + id); });
+    }
+    function approve(el) {
+        var id = readId(el);
+        $.modal.confirm("确认该材料审核通过吗？", function() { postAndClose(prefix + "/approve/" + id); });
+    }
+    function returnBack(el) {
+        var id = readId(el);
+        layer.prompt({title: '填写退回原因', formType: 2}, function(text, index) {
+            layer.close(index);
+            postAndClose(prefix + "/return/" + id, {"returnReason": text});
+        });
+    }
+    function archiveItem(el) {
+        var id = readId(el);
+        layer.prompt({title: '填写归档编号', formType: 0}, function(text, index) {
+            layer.close(index);
+            postAndClose(prefix + "/archive/" + id, {"archiveCode": text});
+        });
+    }
+</script>
+</body>
+</html>

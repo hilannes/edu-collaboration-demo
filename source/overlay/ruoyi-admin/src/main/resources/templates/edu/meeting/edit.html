@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('修改会议活动')" />
+    <th:block th:include="include :: datetimepicker-css" />
+</head>
+<body class="white-bg">
+    <div class="wrapper wrapper-content animated fadeInRight ibox-content">
+        <form class="form-horizontal m" id="form-meeting-edit" th:object="${meeting}">
+            <input name="meetingId" th:field="*{meetingId}" type="hidden">
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">会议主题：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="meetingTitle" th:field="*{meetingTitle}" maxlength="150" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">会议类型：</label>
+                <div class="col-sm-8">
+                    <select name="meetingType" class="form-control m-b" th:with="type=${@dict.getType('edu_meeting_type')}" th:field="*{meetingType}" required>
+                        <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">开始时间：</label>
+                <div class="col-sm-8">
+                    <div class="input-group date">
+                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                        <input class="form-control" type="text" name="startTime" id="startTime" th:value="${#dates.format(meeting.startTime, 'yyyy-MM-dd HH:mm:ss')}" required>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">结束时间：</label>
+                <div class="col-sm-8">
+                    <div class="input-group date">
+                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                        <input class="form-control" type="text" name="endTime" id="endTime" th:value="${meeting.endTime != null ? #dates.format(meeting.endTime, 'yyyy-MM-dd HH:mm:ss') : ''}">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">地点：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="location" th:field="*{location}" maxlength="100">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">主办科室：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="hostDept" th:field="*{hostDept}" maxlength="50">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">负责人：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="owner" th:field="*{owner}" maxlength="50">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">参会范围：</label>
+                <div class="col-sm-8">
+                    <textarea name="attendeeScope" class="form-control" rows="3">[[*{attendeeScope}]]</textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">筹备事项：</label>
+                <div class="col-sm-8">
+                    <textarea name="prepareItems" class="form-control" rows="3">[[*{prepareItems}]]</textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">资料文件登记：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="materialPackUrl" th:field="*{materialPackUrl}" maxlength="255" placeholder="可填写会议文件路径或共享地址；无真实文件时按仅登记处理">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">签到表地址：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="signUrl" th:field="*{signUrl}" maxlength="255">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">会后任务：</label>
+                <div class="col-sm-8">
+                    <textarea name="followTasks" class="form-control" rows="3">[[*{followTasks}]]</textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">状态：</label>
+                <div class="col-sm-8">
+                    <div class="radio-box" th:each="dict : ${@dict.getType('edu_meeting_status')}">
+                        <input type="radio" th:id="|meeting_status_${dict.dictCode}|" name="status" th:value="${dict.dictValue}" th:field="*{status}">
+                        <label th:for="|meeting_status_${dict.dictCode}|" th:text="${dict.dictLabel}"></label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">备注：</label>
+                <div class="col-sm-8">
+                    <textarea name="remark" class="form-control">[[*{remark}]]</textarea>
+                </div>
+            </div>
+        </form>
+    </div>
+    <th:block th:include="include :: footer" />
+    <th:block th:include="include :: datetimepicker-js" />
+    <script type="text/javascript">
+        var prefix = ctx + "edu/meeting";
+
+        $("#form-meeting-edit").validate({
+            focusCleanup: true
+        });
+
+        $("#startTime, #endTime").datetimepicker({
+            format: "yyyy-mm-dd hh:ii:ss",
+            autoclose: true
+        });
+
+        function submitHandler() {
+            if ($.validate.form()) {
+                $.operate.save(prefix + "/edit", $('#form-meeting-edit').serialize());
+            }
+        }
+    </script>
+</body>
+</html>

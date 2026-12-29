@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduMaterialBatchMapper">
+
+    <resultMap type="EduMaterialBatch" id="EduMaterialBatchResult">
+        <id     property="batchId"      column="batch_id"      />
+        <result property="batchTitle"   column="batch_title"   />
+        <result property="batchType"    column="batch_type"    />
+        <result property="startTime"    column="start_time"    />
+        <result property="endTime"      column="end_time"      />
+        <result property="requiredItems" column="required_items" />
+        <result property="templateUrl"  column="template_url"  />
+        <result property="precheckRule" column="precheck_rule" />
+        <result property="status"       column="status"        />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectEduMaterialBatchVo">
+        select batch_id, batch_title, batch_type, start_time, end_time, required_items,
+               template_url, precheck_rule, status, create_by, create_time, update_by,
+               update_time, remark
+        from edu_material_batch
+    </sql>
+
+    <select id="selectEduMaterialBatchList" parameterType="EduMaterialBatch" resultMap="EduMaterialBatchResult">
+        <include refid="selectEduMaterialBatchVo"/>
+        <where>
+            <if test="batchTitle != null and batchTitle != ''">
+                AND batch_title like concat('%', #{batchTitle}, '%')
+            </if>
+            <if test="batchType != null and batchType != ''">
+                AND batch_type = #{batchType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        order by end_time desc, batch_id desc
+    </select>
+
+    <select id="selectEduMaterialBatchActiveList" resultMap="EduMaterialBatchResult">
+        <include refid="selectEduMaterialBatchVo"/>
+        where status = '0'
+        order by end_time asc, batch_id desc
+    </select>
+
+    <select id="selectEduMaterialBatchById" parameterType="Long" resultMap="EduMaterialBatchResult">
+        <include refid="selectEduMaterialBatchVo"/>
+        where batch_id = #{batchId}
+    </select>
+
+    <insert id="insertEduMaterialBatch" parameterType="EduMaterialBatch" useGeneratedKeys="true" keyProperty="batchId">
+        insert into edu_material_batch(
+            <if test="batchTitle != null and batchTitle != ''">batch_title,</if>
+            <if test="batchType != null and batchType != ''">batch_type,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="endTime != null">end_time,</if>
+            <if test="requiredItems != null and requiredItems != ''">required_items,</if>
+            <if test="templateUrl != null and templateUrl != ''">template_url,</if>
+            <if test="precheckRule != null and precheckRule != ''">precheck_rule,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="batchTitle != null and batchTitle != ''">#{batchTitle},</if>
+            <if test="batchType != null and batchType != ''">#{batchType},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="endTime != null">#{endTime},</if>
+            <if test="requiredItems != null and requiredItems != ''">#{requiredItems},</if>
+            <if test="templateUrl != null and templateUrl != ''">#{templateUrl},</if>
+            <if test="precheckRule != null and precheckRule != ''">#{precheckRule},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateEduMaterialBatch" parameterType="EduMaterialBatch">
+        update edu_material_batch
+        <set>
+            <if test="batchTitle != null and batchTitle != ''">batch_title = #{batchTitle},</if>
+            <if test="batchType != null and batchType != ''">batch_type = #{batchType},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="requiredItems != null and requiredItems != ''">required_items = #{requiredItems},</if>
+            <if test="templateUrl != null">template_url = #{templateUrl},</if>
+            <if test="precheckRule != null">precheck_rule = #{precheckRule},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where batch_id = #{batchId}
+    </update>
+
+    <delete id="deleteEduMaterialBatchByIds" parameterType="Long">
+        delete from edu_material_batch where batch_id in
+        <foreach collection="array" item="batchId" open="(" separator="," close=")">
+            #{batchId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('材料提交记录')" />
+    <style>
+        .edu-file-op .btn,.edu-op-group .btn{margin:0 3px 4px 0}
+        .edu-table-actions .btn{min-width:54px;margin:0 3px}
+        .edu-file-count{display:inline-flex;align-items:center;gap:6px;color:#2563eb;font-weight:600}
+        .edu-flow-tip{margin:0 0 12px;padding:12px 16px;border-left:4px solid #1f7a8c;background:#f4f8fa;color:#34515c}
+        .edu-flow-tip strong{color:#173946}
+    </style>
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="edu-flow-tip">
+                    <strong>材料申报流程：</strong>
+                    面向一次通知、一批材料和一次审核归档。学院按申报入口提交材料，教务处查看文件数量、预审结果、退回原因和归档状态。
+                </div>
+            </div>
+            <div class="col-sm-12 search-collapse">
+                <form id="submission-form">
+                    <div class="select-list">
+                        <ul>
+                            <li>申报入口：
+                                <select name="batchId">
+                                    <option value="">全部</option>
+                                    <option th:each="batch : ${batches}" th:text="${batch.batchTitle}" th:value="${batch.batchId}"></option>
+                                </select>
+                            </li>
+                            <li th:if="${eduStaff}">提交机构：
+                                <select name="orgId">
+                                    <option value="">全部</option>
+                                    <option th:each="org : ${orgs}" th:text="${org.orgName}" th:value="${org.orgId}"></option>
+                                </select>
+                            </li>
+                            <li>预审状态：
+                                <select name="precheckStatus" th:with="type=${@dict.getType('edu_precheck_status')}">
+                                    <option value="">全部</option>
+                                    <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                                </select>
+                            </li>
+                            <li>审核状态：
+                                <select name="auditStatus" th:with="type=${@dict.getType('edu_audit_status')}">
+                                    <option value="">全部</option>
+                                    <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                                </select>
+                            </li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.operate.add()" shiro:hasPermission="edu:materialSubmission:add">
+                    <i class="fa fa-plus"></i> 新增
+                </a>
+                <a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="edu:materialSubmission:export">
+                    <i class="fa fa-download"></i> 导出
+                </a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var editFlag = [[${@permission.hasPermi('edu:materialSubmission:edit')}]];
+        var fileFlag = [[${@permission.hasPermi('edu:materialFile:view')}]];
+        var precheckFlag = [[${@permission.hasPermi('edu:materialSubmission:precheck')}]];
+        var auditFlag = [[${@permission.hasPermi('edu:materialSubmission:audit')}]];
+        var archiveFlag = [[${@permission.hasPermi('edu:materialSubmission:archive')}]];
+        var precheckStatus = [[${@dict.getType('edu_precheck_status')}]];
+        var auditStatus = [[${@dict.getType('edu_audit_status')}]];
+        var prefix = ctx + "edu/material/submission";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                detailUrl: prefix + "/detail/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                modalName: "材料提交记录",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'submissionId',
+                    title: '提交ID',
+                    visible: false
+                },
+                {
+                    field: 'batchTitle',
+                    title: '申报入口',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 24, "open");
+                    }
+                },
+                {
+                    field: 'orgName',
+                    title: '提交机构',
+                    sortable: true
+                },
+                {
+                    field: 'submitter',
+                    title: '提交人'
+                },
+                {
+                    field: 'fileCount',
+                    title: '文件数',
+                    align: 'center',
+                    width: 90,
+                    formatter: function(value, row) {
+                        var count = value || 0;
+                        return count > 0 ? '<span class="edu-file-count"><i class="fa fa-paperclip"></i>' + count + '</span>' : '<span class="text-muted">0</span>';
+                    }
+                },
+                {
+                    field: 'submitTime',
+                    title: '提交时间',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.common.dateFormat(value, 'yyyy-MM-dd HH:mm');
+                    }
+                },
+                {
+                    field: 'precheckStatus',
+                    title: '预审结果',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(precheckStatus, value);
+                    }
+                },
+                {
+                    field: 'auditStatus',
+                    title: '审核归档',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(auditStatus, value);
+                    }
+                },
+                {
+                    field: 'returnReason',
+                    title: '退回原因',
+                    visible: false,
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 18, "open");
+                    }
+                },
+                {
+                    field: 'archiveCode',
+                    title: '归档编号',
+                    visible: false
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 140,
+                    formatter: function(value, row) {
+                        var actions = [];
+                        actions.push('<span class="edu-table-actions">');
+                        actions.push('<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="viewDetail(\'' + row.submissionId + '\')"><i class="fa fa-eye"></i>查看</a>');
+                        actions.push('<a class="btn btn-default btn-xs ' + editFlag + '" href="javascript:void(0)" onclick="$.operate.edit(\'' + row.submissionId + '\')"><i class="fa fa-edit"></i>编辑</a>');
+                        actions.push('</span>');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function viewDetail(id) {
+            $.modal.open("材料提交详情", prefix + "/detail/" + id, 920, 650);
+        }
+        function manageFiles(id) {
+            $.modal.open("材料文件", ctx + "edu/material/file/" + id, 980, 620);
+        }
+        function precheck(id) {
+            $.modal.confirm("确认该材料通过基础预审吗？", function() {
+                $.operate.post(prefix + "/precheck/" + id, {});
+            });
+        }
+        function approve(id) {
+            $.modal.confirm("确认该材料审核通过吗？", function() {
+                $.operate.post(prefix + "/approve/" + id, {});
+            });
+        }
+        function returnBack(id) {
+            layer.prompt({title: '填写退回原因', formType: 2}, function(text, index) {
+                layer.close(index);
+                $.operate.post(prefix + "/return/" + id, {"returnReason": text});
+            });
+        }
+        function archiveItem(id) {
+            layer.prompt({title: '填写归档编号', formType: 0}, function(text, index) {
+                layer.close(index);
+                $.operate.post(prefix + "/archive/" + id, {"archiveCode": text});
+            });
+        }
+    </script>
+</body>
+</html>

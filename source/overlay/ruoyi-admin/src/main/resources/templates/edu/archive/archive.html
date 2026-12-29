@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('资料档案')" />
+    <style>
+        .edu-file-op .btn,.edu-op-group .btn{margin:0 3px 4px 0}
+        .edu-table-actions .btn{min-width:54px;margin:0 3px}
+    </style>
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="archive-form">
+                    <div class="select-list">
+                        <ul>
+                            <li>档案名称：<input type="text" name="archiveTitle"/></li>
+                            <li>档案类型：<select name="archiveType" th:with="type=${@dict.getType('edu_archive_type')}">
+                                <option value="">全部</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>来源业务：<select name="sourceType" th:with="type=${@dict.getType('edu_archive_source')}">
+                                <option value="">全部</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>所属机构：<select name="orgId">
+                                <option value="">全部</option>
+                                <option th:each="org : ${orgs}" th:text="${org.orgName}" th:value="${org.orgId}"></option>
+                            </select></li>
+                            <li>年度：<input type="text" name="archiveYear"/></li>
+                            <li>状态：<select name="status" th:with="type=${@dict.getType('edu_archive_status')}">
+                                <option value="">全部</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>关键词：<input type="text" name="keywords"/></li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.operate.add()" shiro:hasPermission="edu:archive:add"><i class="fa fa-plus"></i> 新增</a>
+                <a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="edu:archive:export"><i class="fa fa-download"></i> 导出</a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script src="/ruoyi/js/edu-preview.js"></script>
+    <script th:inline="javascript">
+        var editFlag = [[${@permission.hasPermi('edu:archive:edit')}]];
+        var statusFlag = [[${@permission.hasPermi('edu:archive:status')}]];
+        var archiveTypes = [[${@dict.getType('edu_archive_type')}]];
+        var sourceTypes = [[${@dict.getType('edu_archive_source')}]];
+        var archiveStatus = [[${@dict.getType('edu_archive_status')}]];
+        var prefix = ctx + "edu/archive";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                detailUrl: prefix + "/detail/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                modalName: "资料档案",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'archiveId',
+                    title: '档案ID',
+                    visible: false
+                },
+                {
+                    field: 'archiveTitle',
+                    title: '档案名称',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 26, "open");
+                    }
+                },
+                {
+                    field: 'archiveType',
+                    title: '档案类型',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(archiveTypes, value);
+                    }
+                },
+                {
+                    field: 'sourceType',
+                    title: '来源业务',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(sourceTypes, value);
+                    }
+                },
+                {
+                    field: 'orgName',
+                    title: '所属机构'
+                },
+                {
+                    field: 'archiveYear',
+                    title: '年度',
+                    align: 'center',
+                    width: 70
+                },
+                {
+                    field: 'archiveCode',
+                    title: '档案编号'
+                },
+                {
+                    field: 'fileUrl',
+                    title: '文件登记',
+                    visible: false,
+                    align: 'center',
+                    width: 150,
+                    formatter: function(value) {
+                        if (!value) {
+                            return '<span class="text-muted">未上传</span>';
+                        }
+                        return '<span class="edu-file-op">'
+                            + '<a class="btn btn-info btn-xs" href="javascript:void(0)" onclick="viewFile(\'' + encodeURIComponent(value) + '\')"><i class="fa fa-eye"></i>查看</a>'
+                            + '<a class="btn btn-warning btn-xs" href="javascript:void(0)" onclick="downloadFile(\'' + encodeURIComponent(value) + '\')"><i class="fa fa-download"></i>下载</a>'
+                            + '</span>';
+                    }
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(archiveStatus, value);
+                    }
+                },
+                {
+                    field: 'storageLocation',
+                    title: '保管位置',
+                    visible: false,
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 18, "open");
+                    }
+                },
+                {
+                    field: 'keywords',
+                    title: '关键词',
+                    visible: false,
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 16, "open");
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 140,
+                    formatter: function(value, row) {
+                        var actions = [];
+                        actions.push('<span class="edu-table-actions">');
+                        actions.push('<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="viewDetail(\'' + row.archiveId + '\')"><i class="fa fa-eye"></i>查看</a>');
+                        actions.push('<a class="btn btn-default btn-xs ' + editFlag + '" href="javascript:void(0)" onclick="$.operate.edit(\'' + row.archiveId + '\')"><i class="fa fa-edit"></i>编辑</a>');
+                        actions.push('</span>');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function viewDetail(id) {
+            $.modal.open("档案详情", prefix + "/detail/" + id, 920, 650);
+        }
+
+        function firstFile(encodedUrls) {
+            var urls = decodeURIComponent(encodedUrls || "");
+            return urls.split(",")[0];
+        }
+        function viewFile(encodedUrls) { eduPreview(firstFile(encodedUrls)); }
+        function downloadFile(encodedUrls) { eduDownload(firstFile(encodedUrls)); }
+        function finishArchive(id) {
+            layer.prompt({title: '填写档案编号', formType: 0}, function(text, index) {
+                layer.close(index);
+                $.operate.post(prefix + "/finish/" + id, {"archiveCode": text});
+            });
+        }
+        function supplementArchive(id) {
+            $.modal.confirm("确认标记该档案为需补充吗？", function() {
+                $.operate.post(prefix + "/supplement/" + id, {});
+            });
+        }
+    </script>
+</body>
+</html>

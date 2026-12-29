@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('新增资料档案')" />
+    <th:block th:include="include :: datetimepicker-css" />
+    <style>
+        .edu-file-box{border:1px dashed #cfd8e3;border-radius:6px;padding:12px;background:#f8fafc}
+        .edu-file-actions{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+        .edu-file-path{font-size:12px;color:#64748b;word-break:break-all;margin-top:6px}
+    </style>
+</head>
+<body class="white-bg">
+    <div class="wrapper wrapper-content animated fadeInRight ibox-content">
+        <form class="form-horizontal m" id="form-archive-add">
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">档案名称：</label>
+                <div class="col-sm-8"><input class="form-control" type="text" name="archiveTitle" maxlength="150" required></div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">档案类型：</label>
+                <div class="col-sm-8">
+                    <select name="archiveType" class="form-control m-b" th:with="type=${@dict.getType('edu_archive_type')}" required>
+                        <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">来源业务：</label>
+                <div class="col-sm-8">
+                    <select name="sourceType" class="form-control m-b" th:with="type=${@dict.getType('edu_archive_source')}" required>
+                        <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">来源编号：</label>
+                <div class="col-sm-8"><input class="form-control" type="text" name="sourceId" maxlength="20"></div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">所属机构：</label>
+                <div class="col-sm-8">
+                    <select name="orgId" class="form-control m-b">
+                        <option value="">无</option>
+                        <option th:each="org : ${orgs}" th:text="${org.orgName}" th:value="${org.orgId}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">年度：</label>
+                <div class="col-sm-8"><input class="form-control" type="text" name="archiveYear" maxlength="4" placeholder="如 2026"></div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">档案编号：</label>
+                <div class="col-sm-8"><input class="form-control" type="text" name="archiveCode" maxlength="80"></div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">文件登记：</label>
+                <div class="col-sm-8">
+                    <div class="edu-file-box">
+                        <input id="archiveFiles" type="file" multiple>
+                        <input id="fileUrl" name="fileUrl" type="hidden">
+                        <div class="edu-file-actions">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="uploadArchiveFiles()"><i class="fa fa-upload"></i> 上传档案</button>
+                            <button type="button" class="btn btn-default btn-sm" onclick="clearArchiveFiles()"><i class="fa fa-trash-o"></i> 清空</button>
+                        </div>
+                        <div id="filePreview" class="edu-file-path">可上传归档包、报告、表格、图片或会议资料。</div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">保管位置：</label>
+                <div class="col-sm-8"><input class="form-control" type="text" name="storageLocation" maxlength="150"></div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">归档时间：</label>
+                <div class="col-sm-8">
+                    <div class="input-group date">
+                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                        <input class="form-control" type="text" name="archiveTime" id="archiveTime" placeholder="yyyy-MM-dd HH:mm:ss">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">归档状态：</label>
+                <div class="col-sm-8">
+                    <div class="radio-box" th:each="dict : ${@dict.getType('edu_archive_status')}">
+                        <input type="radio" th:id="|archive_status_${dict.dictCode}|" name="status" th:value="${dict.dictValue}" th:checked="${dict.default}">
+                        <label th:for="|archive_status_${dict.dictCode}|" th:text="${dict.dictLabel}"></label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">关键词：</label>
+                <div class="col-sm-8"><input class="form-control" type="text" name="keywords" maxlength="200"></div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">备注：</label>
+                <div class="col-sm-8"><textarea name="remark" class="form-control" rows="3"></textarea></div>
+            </div>
+        </form>
+    </div>
+    <th:block th:include="include :: footer" />
+    <th:block th:include="include :: datetimepicker-js" />
+    <script type="text/javascript">
+        var prefix = ctx + "edu/archive";
+        $("#form-archive-add").validate({ focusCleanup: true });
+        $("#archiveTime").datetimepicker({ format: "yyyy-mm-dd hh:ii:ss", autoclose: true });
+
+        function uploadArchiveFiles() {
+            var files = $("#archiveFiles")[0].files;
+            if (!files || files.length === 0) {
+                $.modal.alertWarning("请先选择文件。");
+                return;
+            }
+            var formData = new FormData();
+            $.each(files, function(index, file) {
+                formData.append("files", file);
+            });
+            $.modal.loading("正在上传档案，请稍候...");
+            $.ajax({
+                url: ctx + "common/uploads",
+                type: "post",
+                data: formData,
+                cache: false,
+                contentType: false,
+                processData: false,
+                success: function(result) {
+                    $.modal.closeLoading();
+                    if (result.code === 0) {
+                        $("#fileUrl").val(result.urls);
+                        $("#filePreview").html("已上传 " + files.length + " 个文件：<br>" + result.originalFilenames);
+                    } else {
+                        $.modal.alertError(result.msg);
+                    }
+                }
+            });
+        }
+
+        function clearArchiveFiles() {
+            $("#archiveFiles").val("");
+            $("#fileUrl").val("");
+            $("#filePreview").text("可上传归档包、报告、表格、图片或会议资料。");
+        }
+
+        function submitHandler() {
+            if ($.validate.form()) {
+                $.operate.save(prefix + "/add", $('#form-archive-add').serialize());
+            }
+        }
+    </script>
+</body>
+</html>

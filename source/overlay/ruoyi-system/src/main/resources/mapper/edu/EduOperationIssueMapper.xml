@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduOperationIssueMapper">
+
+    <resultMap type="EduOperationIssue" id="EduOperationIssueResult">
+        <id     property="issueId"       column="issue_id"       />
+        <result property="issueTitle"    column="issue_title"    />
+        <result property="issueType"     column="issue_type"     />
+        <result property="orgId"         column="org_id"         />
+        <result property="orgName"       column="org_name"       />
+        <result property="reporter"      column="reporter"       />
+        <result property="contactPhone"  column="contact_phone"  />
+        <result property="owner"         column="owner"          />
+        <result property="reportTime"    column="report_time"    />
+        <result property="dueDate"       column="due_date"       />
+        <result property="issueDesc"     column="issue_desc"     />
+        <result property="handleResult"  column="handle_result"  />
+        <result property="closeTime"     column="close_time"     />
+        <result property="status"        column="status"         />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectEduOperationIssueVo">
+        select i.issue_id, i.issue_title, i.issue_type, i.org_id, o.org_name,
+               i.reporter, i.contact_phone, i.owner, i.report_time, i.due_date,
+               i.issue_desc, i.handle_result, i.close_time, i.status,
+               i.create_by, i.create_time, i.update_by, i.update_time, i.remark
+        from edu_operation_issue i
+        left join edu_org o on i.org_id = o.org_id
+    </sql>
+
+    <select id="selectEduOperationIssueList" parameterType="EduOperationIssue" resultMap="EduOperationIssueResult">
+        <include refid="selectEduOperationIssueVo"/>
+        <where>
+            <if test="issueTitle != null and issueTitle != ''">
+                AND i.issue_title like concat('%', #{issueTitle}, '%')
+            </if>
+            <if test="issueType != null and issueType != ''">
+                AND i.issue_type = #{issueType}
+            </if>
+            <if test="orgId != null">
+                AND i.org_id = #{orgId}
+            </if>
+            <if test="reporter != null and reporter != ''">
+                AND i.reporter like concat('%', #{reporter}, '%')
+            </if>
+            <if test="owner != null and owner != ''">
+                AND i.owner like concat('%', #{owner}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND i.status = #{status}
+            </if>
+        </where>
+        order by i.status asc, i.issue_id desc
+    </select>
+
+    <select id="selectEduOperationIssueById" parameterType="Long" resultMap="EduOperationIssueResult">
+        <include refid="selectEduOperationIssueVo"/>
+        where i.issue_id = #{issueId}
+    </select>
+
+    <insert id="insertEduOperationIssue" parameterType="EduOperationIssue" useGeneratedKeys="true" keyProperty="issueId">
+        insert into edu_operation_issue(
+            <if test="issueTitle != null and issueTitle != ''">issue_title,</if>
+            <if test="issueType != null and issueType != ''">issue_type,</if>
+            <if test="orgId != null">org_id,</if>
+            <if test="reporter != null and reporter != ''">reporter,</if>
+            <if test="contactPhone != null and contactPhone != ''">contact_phone,</if>
+            <if test="owner != null and owner != ''">owner,</if>
+            <if test="reportTime != null">report_time,</if>
+            <if test="dueDate != null">due_date,</if>
+            <if test="issueDesc != null and issueDesc != ''">issue_desc,</if>
+            <if test="handleResult != null and handleResult != ''">handle_result,</if>
+            <if test="closeTime != null">close_time,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="issueTitle != null and issueTitle != ''">#{issueTitle},</if>
+            <if test="issueType != null and issueType != ''">#{issueType},</if>
+            <if test="orgId != null">#{orgId},</if>
+            <if test="reporter != null and reporter != ''">#{reporter},</if>
+            <if test="contactPhone != null and contactPhone != ''">#{contactPhone},</if>
+            <if test="owner != null and owner != ''">#{owner},</if>
+            <if test="reportTime != null">#{reportTime},</if>
+            <if test="dueDate != null">#{dueDate},</if>
+            <if test="issueDesc != null and issueDesc != ''">#{issueDesc},</if>
+            <if test="handleResult != null and handleResult != ''">#{handleResult},</if>
+            <if test="closeTime != null">#{closeTime},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateEduOperationIssue" parameterType="EduOperationIssue">
+        update edu_operation_issue
+        <set>
+            <if test="issueTitle != null and issueTitle != ''">issue_title = #{issueTitle},</if>
+            <if test="issueType != null and issueType != ''">issue_type = #{issueType},</if>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="reporter != null">reporter = #{reporter},</if>
+            <if test="contactPhone != null">contact_phone = #{contactPhone},</if>
+            <if test="owner != null">owner = #{owner},</if>
+            <if test="reportTime != null">report_time = #{reportTime},</if>
+            <if test="dueDate != null">due_date = #{dueDate},</if>
+            <if test="issueDesc != null">issue_desc = #{issueDesc},</if>
+            <if test="handleResult != null">handle_result = #{handleResult},</if>
+            <if test="closeTime != null">close_time = #{closeTime},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where issue_id = #{issueId}
+    </update>
+
+    <delete id="deleteEduOperationIssueByIds" parameterType="Long">
+        delete from edu_operation_issue where issue_id in
+        <foreach collection="array" item="issueId" open="(" separator="," close=")">
+            #{issueId}
+        </foreach>
+    </delete>
+</mapper>

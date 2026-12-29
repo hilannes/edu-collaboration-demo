@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('宣传素材列表')" />
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="publicity-form">
+                    <div class="select-list">
+                        <ul>
+                            <li>素材标题：<input type="text" name="materialTitle"/></li>
+                            <li>素材类型：<select name="materialType" th:with="type=${@dict.getType('edu_publicity_type')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>所属机构：<select name="orgId">
+                                <option value="">所有</option>
+                                <option th:each="org : ${orgs}" th:text="${org.orgName}" th:value="${org.orgId}"></option>
+                            </select></li>
+                            <li>关联项目：<select name="projectId">
+                                <option value="">所有</option>
+                                <option th:each="project : ${projects}" th:text="${project.projectName}" th:value="${project.projectId}"></option>
+                            </select></li>
+                            <li>负责人：<input type="text" name="owner"/></li>
+                            <li>状态：<select name="status" th:with="type=${@dict.getType('edu_publicity_status')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>关键词：<input type="text" name="keywords"/></li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.operate.add()" shiro:hasPermission="edu:publicity:add"><i class="fa fa-plus"></i> 新增</a>
+                <a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="edu:publicity:export"><i class="fa fa-download"></i> 导出</a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var editFlag = [[${@permission.hasPermi('edu:publicity:edit')}]];
+        var statusFlag = [[${@permission.hasPermi('edu:publicity:status')}]];
+        var materialTypes = [[${@dict.getType('edu_publicity_type')}]];
+        var materialStatus = [[${@dict.getType('edu_publicity_status')}]];
+        var prefix = ctx + "edu/publicity";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                modalName: "宣传素材",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'materialId',
+                    title: '素材ID',
+                    visible: false
+                },
+                {
+                    field: 'materialTitle',
+                    title: '素材标题',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 24, "open");
+                    }
+                },
+                {
+                    field: 'materialType',
+                    title: '类型',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(materialTypes, value);
+                    }
+                },
+                {
+                    field: 'orgName',
+                    title: '所属机构'
+                },
+                {
+                    field: 'projectName',
+                    title: '关联项目',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 18, "open");
+                    }
+                },
+                {
+                    field: 'owner',
+                    title: '负责人'
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(materialStatus, value);
+                    }
+                },
+                {
+                    field: 'publishChannel',
+                    title: '发布渠道'
+                },
+                {
+                    field: 'archiveCode',
+                    title: '档案编号'
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 230,
+                    formatter: function(value, row) {
+                        var actions = [];
+                        if (row.status === '0') {
+                            actions.push('<a class="btn btn-info btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="changeStatus(\'' + row.materialId + '\', \'1\')"><i class="fa fa-send"></i>提交</a> ');
+                        } else if (row.status === '1') {
+                            actions.push('<a class="btn btn-primary btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="changeStatus(\'' + row.materialId + '\', \'2\')"><i class="fa fa-check"></i>通过</a> ');
+                            actions.push('<a class="btn btn-warning btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="changeStatus(\'' + row.materialId + '\', \'3\')"><i class="fa fa-reply"></i>退回</a> ');
+                        } else if (row.status === '2') {
+                            actions.push('<a class="btn btn-success btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="publishMaterial(\'' + row.materialId + '\')"><i class="fa fa-bullhorn"></i>发布</a> ');
+                        } else if (row.status === '4') {
+                            actions.push('<a class="btn btn-info btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="archiveMaterial(\'' + row.materialId + '\')"><i class="fa fa-archive"></i>归档</a> ');
+                        }
+                        actions.push('<a class="btn btn-success btn-xs ' + editFlag + '" href="javascript:void(0)" onclick="$.operate.edit(\'' + row.materialId + '\')"><i class="fa fa-edit"></i>修改</a> ');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function changeStatus(id, status) {
+            $.operate.post(prefix + "/status/" + id, {"status": status});
+        }
+
+        function publishMaterial(id) {
+            layer.prompt({title: '填写发布渠道', formType: 0}, function(channel, index) {
+                layer.close(index);
+                layer.prompt({title: '填写发布地址', formType: 0}, function(url, urlIndex) {
+                    layer.close(urlIndex);
+                    $.operate.post(prefix + "/publish/" + id, {"publishChannel": channel, "publishUrl": url});
+                });
+            });
+        }
+
+        function archiveMaterial(id) {
+            layer.prompt({title: '填写关联档案编号', formType: 0}, function(text, index) {
+                layer.close(index);
+                $.operate.post(prefix + "/archive/" + id, {"archiveCode": text});
+            });
+        }
+    </script>
+</body>
+</html>

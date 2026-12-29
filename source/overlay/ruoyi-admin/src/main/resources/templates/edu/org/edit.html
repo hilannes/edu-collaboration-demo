@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('修改机构')" />
+</head>
+<body class="white-bg">
+    <div class="wrapper wrapper-content animated fadeInRight ibox-content">
+        <form class="form-horizontal m" id="form-org-edit" th:object="${eduOrg}">
+            <input id="orgId" name="orgId" type="hidden" th:field="*{orgId}"/>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">机构名称：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="orgName" id="orgName" th:field="*{orgName}" maxlength="100" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">机构简称：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="shortName" th:field="*{shortName}" maxlength="50">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">机构类型：</label>
+                <div class="col-sm-8">
+                    <select name="orgType" class="form-control m-b" th:with="type=${@dict.getType('edu_org_type')}" th:field="*{orgType}" required>
+                        <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">负责人：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="leader" th:field="*{leader}" maxlength="50">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">联系电话：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="phone" th:field="*{phone}" maxlength="30">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">邮箱：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="email" th:field="*{email}" maxlength="100">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label is-required">显示顺序：</label>
+                <div class="col-sm-8">
+                    <input class="form-control" type="text" name="orderNum" id="orderNum" th:field="*{orderNum}" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">状态：</label>
+                <div class="col-sm-8">
+                    <div class="radio-box" th:each="dict : ${@dict.getType('sys_normal_disable')}">
+                        <input type="radio" th:id="${dict.dictCode}" name="status" th:value="${dict.dictValue}" th:field="*{status}">
+                        <label th:for="${dict.dictCode}" th:text="${dict.dictLabel}"></label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-3 control-label">备注：</label>
+                <div class="col-sm-8">
+                    <textarea name="remark" class="form-control">[[*{remark}]]</textarea>
+                </div>
+            </div>
+        </form>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script type="text/javascript">
+        var prefix = ctx + "edu/org";
+
+        $("#form-org-edit").validate({
+            onkeyup: false,
+            rules:{
+                orgName:{
+                    remote: {
+                        url: ctx + "edu/org/checkOrgNameUnique",
+                        type: "post",
+                        dataType: "json",
+                        data: {
+                            "orgId": function() {
+                                return $("input[name='orgId']").val();
+                            },
+                            "orgName" : function() {
+                                return $.common.trim($("#orgName").val());
+                            }
+                        }
+                    }
+                },
+                orderNum:{
+                    digits:true
+                }
+            },
+            messages: {
+                "orgName": {
+                    remote: "机构名称已经存在"
+                }
+            },
+            focusCleanup: true
+        });
+
+        function submitHandler() {
+            if ($.validate.form()) {
+                $.operate.save(prefix + "/edit", $('#form-org-edit').serialize());
+            }
+        }
+    </script>
+</body>
+</html>

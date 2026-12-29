@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.edu.mapper.EduSealApplyMapper">
+
+    <resultMap type="EduSealApply" id="EduSealApplyResult">
+        <id     property="applyId"      column="apply_id"      />
+        <result property="applyTitle"   column="apply_title"   />
+        <result property="orgId"        column="org_id"        />
+        <result property="orgName"      column="org_name"      />
+        <result property="applicant"    column="applicant"     />
+        <result property="contactPhone" column="contact_phone" />
+        <result property="sealType"     column="seal_type"     />
+        <result property="useReason"    column="use_reason"    />
+        <result property="receiveUnit"  column="receive_unit"  />
+        <result property="handleItem"   column="handle_item"   />
+        <result property="materialName" column="material_name" />
+        <result property="copies"       column="copies"        />
+        <result property="purposeDesc"  column="purpose_desc"  />
+        <result property="letterCode"   column="letter_code"   />
+        <result property="letterContent" column="letter_content" />
+        <result property="letterGenerateTime" column="letter_generate_time" />
+        <result property="validUntil"   column="valid_until"   />
+        <result property="materialUrl"  column="material_url"  />
+        <result property="reportUrl"    column="report_url"    />
+        <result property="applyTime"    column="apply_time"    />
+        <result property="auditStatus"  column="audit_status"  />
+        <result property="auditBy"      column="audit_by"      />
+        <result property="auditTime"    column="audit_time"    />
+        <result property="returnReason" column="return_reason" />
+        <result property="sealManager"  column="seal_manager"  />
+        <result property="sealTime"     column="seal_time"     />
+        <result property="pickupTime"   column="pickup_time"   />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectEduSealApplyVo">
+        select a.apply_id, a.apply_title, a.org_id, o.org_name, a.applicant,
+               a.contact_phone, a.seal_type, a.use_reason, a.material_url,
+               a.receive_unit, a.handle_item, a.material_name, a.copies,
+               a.purpose_desc, a.letter_code, a.letter_content,
+               a.letter_generate_time, a.valid_until, a.report_url,
+               a.apply_time, a.audit_status, a.audit_by,
+               a.audit_time, a.return_reason, a.seal_manager, a.seal_time,
+               a.pickup_time, a.create_by, a.create_time, a.update_by, a.update_time, a.remark
+        from edu_seal_apply a
+        left join edu_org o on a.org_id = o.org_id
+    </sql>
+
+    <select id="selectEduSealApplyList" parameterType="EduSealApply" resultMap="EduSealApplyResult">
+        <include refid="selectEduSealApplyVo"/>
+        <where>
+            <if test="applyTitle != null and applyTitle != ''">
+                AND a.apply_title like concat('%', #{applyTitle}, '%')
+            </if>
+            <if test="orgId != null">
+                AND a.org_id = #{orgId}
+            </if>
+            <if test="applicant != null and applicant != ''">
+                AND a.applicant like concat('%', #{applicant}, '%')
+            </if>
+            <if test="sealType != null and sealType != ''">
+                AND a.seal_type = #{sealType}
+            </if>
+            <if test="auditStatus != null and auditStatus != ''">
+                AND a.audit_status = #{auditStatus}
+            </if>
+        </where>
+        order by a.apply_time desc, a.apply_id desc
+    </select>
+
+    <select id="selectEduSealApplyById" parameterType="Long" resultMap="EduSealApplyResult">
+        <include refid="selectEduSealApplyVo"/>
+        where a.apply_id = #{applyId}
+    </select>
+
+    <insert id="insertEduSealApply" parameterType="EduSealApply" useGeneratedKeys="true" keyProperty="applyId">
+        insert into edu_seal_apply(
+            <if test="applyTitle != null and applyTitle != ''">apply_title,</if>
+            <if test="orgId != null">org_id,</if>
+            <if test="applicant != null and applicant != ''">applicant,</if>
+            <if test="contactPhone != null and contactPhone != ''">contact_phone,</if>
+            <if test="sealType != null and sealType != ''">seal_type,</if>
+            <if test="useReason != null and useReason != ''">use_reason,</if>
+            <if test="receiveUnit != null and receiveUnit != ''">receive_unit,</if>
+            <if test="handleItem != null and handleItem != ''">handle_item,</if>
+            <if test="materialName != null and materialName != ''">material_name,</if>
+            <if test="copies != null">copies,</if>
+            <if test="purposeDesc != null and purposeDesc != ''">purpose_desc,</if>
+            <if test="letterCode != null and letterCode != ''">letter_code,</if>
+            <if test="letterContent != null and letterContent != ''">letter_content,</if>
+            <if test="letterGenerateTime != null">letter_generate_time,</if>
+            <if test="validUntil != null">valid_until,</if>
+            <if test="materialUrl != null and materialUrl != ''">material_url,</if>
+            <if test="reportUrl != null and reportUrl != ''">report_url,</if>
+            <if test="applyTime != null">apply_time,</if>
+            <if test="auditStatus != null and auditStatus != ''">audit_status,</if>
+            <if test="auditBy != null and auditBy != ''">audit_by,</if>
+            <if test="auditTime != null">audit_time,</if>
+            <if test="returnReason != null and returnReason != ''">return_reason,</if>
+            <if test="sealManager != null and sealManager != ''">seal_manager,</if>
+            <if test="sealTime != null">seal_time,</if>
+            <if test="pickupTime != null">pickup_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="applyTitle != null and applyTitle != ''">#{applyTitle},</if>
+            <if test="orgId != null">#{orgId},</if>
+            <if test="applicant != null and applicant != ''">#{applicant},</if>
+            <if test="contactPhone != null and contactPhone != ''">#{contactPhone},</if>
+            <if test="sealType != null and sealType != ''">#{sealType},</if>
+            <if test="useReason != null and useReason != ''">#{useReason},</if>
+            <if test="receiveUnit != null and receiveUnit != ''">#{receiveUnit},</if>
+            <if test="handleItem != null and handleItem != ''">#{handleItem},</if>
+            <if test="materialName != null and materialName != ''">#{materialName},</if>
+            <if test="copies != null">#{copies},</if>
+            <if test="purposeDesc != null and purposeDesc != ''">#{purposeDesc},</if>
+            <if test="letterCode != null and letterCode != ''">#{letterCode},</if>
+            <if test="letterContent != null and letterContent != ''">#{letterContent},</if>
+            <if test="letterGenerateTime != null">#{letterGenerateTime},</if>
+            <if test="validUntil != null">#{validUntil},</if>
+            <if test="materialUrl != null and materialUrl != ''">#{materialUrl},</if>
+            <if test="reportUrl != null and reportUrl != ''">#{reportUrl},</if>
+            <if test="applyTime != null">#{applyTime},</if>
+            <if test="auditStatus != null and auditStatus != ''">#{auditStatus},</if>
+            <if test="auditBy != null and auditBy != ''">#{auditBy},</if>
+            <if test="auditTime != null">#{auditTime},</if>
+            <if test="returnReason != null and returnReason != ''">#{returnReason},</if>
+            <if test="sealManager != null and sealManager != ''">#{sealManager},</if>
+            <if test="sealTime != null">#{sealTime},</if>
+            <if test="pickupTime != null">#{pickupTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateEduSealApply" parameterType="EduSealApply">
+        update edu_seal_apply
+        <set>
+            <if test="applyTitle != null and applyTitle != ''">apply_title = #{applyTitle},</if>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="applicant != null and applicant != ''">applicant = #{applicant},</if>
+            <if test="contactPhone != null">contact_phone = #{contactPhone},</if>
+            <if test="sealType != null and sealType != ''">seal_type = #{sealType},</if>
+            <if test="useReason != null and useReason != ''">use_reason = #{useReason},</if>
+            <if test="receiveUnit != null">receive_unit = #{receiveUnit},</if>
+            <if test="handleItem != null">handle_item = #{handleItem},</if>
+            <if test="materialName != null">material_name = #{materialName},</if>
+            <if test="copies != null">copies = #{copies},</if>
+            <if test="purposeDesc != null">purpose_desc = #{purposeDesc},</if>
+            <if test="letterCode != null">letter_code = #{letterCode},</if>
+            <if test="letterContent != null">letter_content = #{letterContent},</if>
+            <if test="letterGenerateTime != null">letter_generate_time = #{letterGenerateTime},</if>
+            <if test="validUntil != null">valid_until = #{validUntil},</if>
+            <if test="materialUrl != null">material_url = #{materialUrl},</if>
+            <if test="reportUrl != null">report_url = #{reportUrl},</if>
+            <if test="applyTime != null">apply_time = #{applyTime},</if>
+            <if test="auditStatus != null and auditStatus != ''">audit_status = #{auditStatus},</if>
+            <if test="auditBy != null">audit_by = #{auditBy},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="returnReason != null">return_reason = #{returnReason},</if>
+            <if test="sealManager != null">seal_manager = #{sealManager},</if>
+            <if test="sealTime != null">seal_time = #{sealTime},</if>
+            <if test="pickupTime != null">pickup_time = #{pickupTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where apply_id = #{applyId}
+    </update>
+
+    <delete id="deleteEduSealApplyByIds" parameterType="Long">
+        delete from edu_seal_apply where apply_id in
+        <foreach collection="array" item="applyId" open="(" separator="," close=")">
+            #{applyId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,379 @@
+/* 教务协同管理系统：轻量视觉优化 */
+:root {
+    --edu-ink: #1f2a37;
+    --edu-muted: #667085;
+    --edu-border: #e4e7ec;
+    --edu-soft: #f4f7fb;
+    --edu-panel: #ffffff;
+    --edu-primary: #1f6f8b;
+    --edu-primary-dark: #17577a;
+    --edu-accent: #2f9e8f;
+    --edu-warning: #b7791f;
+}
+
+body {
+    color: var(--edu-ink);
+}
+
+.gray-bg {
+    background: #f3f6fa;
+}
+
+/* 登录与注册 */
+.signin {
+    min-height: 100vh;
+    background: #eef3f7 !important;
+    background-image:
+        linear-gradient(135deg, #f7fafc 0%, #e7eef4 48%, #dbe7ee 100%) !important;
+    color: #1f3440;
+}
+
+.signin:before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(31, 111, 139, .055) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(31, 111, 139, .045) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: .72;
+    pointer-events: none;
+}
+
+.signin:after {
+    content: "";
+    position: fixed;
+    right: -12%;
+    top: -20%;
+    width: 52%;
+    height: 70%;
+    background: radial-gradient(circle, rgba(31, 111, 139, .14), rgba(31, 111, 139, 0) 68%);
+    pointer-events: none;
+}
+
+.signinpanel {
+    width: 940px;
+    max-width: calc(100% - 32px);
+    margin: 8% auto 0;
+    position: relative;
+}
+
+.signinpanel .signin-info {
+    padding: 42px 42px 36px;
+}
+
+.signinpanel .signin-info h1 {
+    letter-spacing: 0;
+    line-height: 1.22;
+}
+
+.signinpanel .signin-info h4 {
+    color: #2d4a57;
+    margin: 18px 0;
+}
+
+.signinpanel .signin-info ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    padding-left: 0;
+}
+
+.signinpanel .signin-info li {
+    list-style: none;
+    color: #395a67;
+    font-size: 14px;
+}
+
+.signinpanel form {
+    background: rgba(255,255,255,.96);
+    border: 1px solid rgba(192,207,215,.9);
+    border-radius: 8px;
+    box-shadow: 0 20px 55px rgba(38, 58, 72, .14);
+    padding: 30px 30px 28px;
+    color: #263238;
+}
+
+.signinpanel form h4 {
+    color: var(--edu-ink);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.signinpanel form p {
+    color: var(--edu-muted);
+}
+
+.signinpanel .form-control {
+    height: 42px;
+    border-radius: 6px;
+    border-color: #d0d7de;
+    box-shadow: none;
+}
+
+.signinpanel .form-control:focus {
+    border-color: var(--edu-primary);
+    box-shadow: 0 0 0 3px rgba(31, 111, 139, .14);
+}
+
+.signinpanel .btn-success {
+    height: 42px;
+    border-radius: 6px;
+    background: var(--edu-primary);
+    border-color: var(--edu-primary);
+    font-weight: 600;
+}
+
+.signinpanel .btn-success:hover,
+.signinpanel .btn-success:focus {
+    background: var(--edu-primary-dark);
+    border-color: var(--edu-primary-dark);
+}
+
+.signup-footer {
+    color: #60727b;
+    border-top: 1px solid rgba(89,115,127,.2);
+}
+
+body.signin .checkbox-custom,
+body.signin .checkbox-custom label,
+body.signin #rememberme + label {
+    color: #1f3440 !important;
+    font-weight: 500;
+    text-shadow: none;
+}
+
+body.signin .checkbox-custom label:before {
+    border-color: #8fa3ad !important;
+    background: #fff !important;
+}
+
+/* 主框架 */
+.fixed-sidebar .navbar-static-side {
+    background: #1d2b36;
+}
+
+.fixed-sidebar .logo {
+    background: #18303e;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.fixed-sidebar .logo-lg {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.navbar-static-top {
+    background: #ffffff;
+    border-bottom: 1px solid var(--edu-border);
+}
+
+.nav > li > a {
+    letter-spacing: 0;
+}
+
+#side-menu > li > a {
+    color: rgba(255,255,255,.82);
+}
+
+#side-menu > li.active > a,
+#side-menu > li > a:hover,
+.nav-second-level li a:hover {
+    background: rgba(47, 158, 143, .16);
+    color: #ffffff;
+}
+
+.user-panel {
+    border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.content-tabs {
+    border-bottom: 1px solid var(--edu-border);
+    background: #fff;
+}
+
+.page-tabs a.active {
+    background: #eef7f6;
+    color: var(--edu-primary);
+    border-right: 1px solid #d8ece9;
+}
+
+/* 工作台 */
+.edu-header {
+    background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%) !important;
+    border-bottom: 1px solid var(--edu-border) !important;
+}
+
+.edu-header h2 {
+    color: var(--edu-ink) !important;
+    letter-spacing: 0;
+}
+
+.edu-header p {
+    color: var(--edu-muted);
+    max-width: 1120px;
+    line-height: 1.8;
+}
+
+.edu-header .scope {
+    border-radius: 999px !important;
+    background: #eaf5f4 !important;
+    color: #17685f !important;
+    border: 1px solid #cfe8e4;
+}
+
+.metric,
+.section-box {
+    border: 1px solid var(--edu-border) !important;
+    border-radius: 8px;
+    box-shadow: 0 8px 22px rgba(16, 24, 40, .04);
+}
+
+.metric {
+    position: relative;
+    overflow: hidden;
+}
+
+.metric:before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--edu-accent);
+}
+
+.metric .num {
+    color: var(--edu-primary) !important;
+}
+
+.section-box .box-title {
+    background: #fbfcfe;
+    color: var(--edu-ink);
+}
+
+.status-tag {
+    border-radius: 999px !important;
+    font-weight: 600;
+}
+
+/* 通用业务页 */
+.container-div {
+    padding: 16px;
+}
+
+.search-collapse,
+.select-table {
+    border: 1px solid var(--edu-border);
+    border-radius: 8px;
+    background: var(--edu-panel);
+    box-shadow: 0 8px 20px rgba(16, 24, 40, .035);
+}
+
+.search-collapse {
+    padding: 14px 16px 8px;
+}
+
+.select-list li {
+    margin-bottom: 8px;
+}
+
+.select-list input,
+.select-list select,
+.form-control {
+    border-radius: 6px;
+    border-color: #d0d5dd;
+    box-shadow: none;
+}
+
+.select-list input:focus,
+.select-list select:focus,
+.form-control:focus {
+    border-color: var(--edu-primary);
+    box-shadow: 0 0 0 3px rgba(31, 111, 139, .12);
+}
+
+.btn {
+    border-radius: 6px;
+}
+
+.btn-primary {
+    background-color: var(--edu-primary);
+    border-color: var(--edu-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--edu-primary-dark);
+    border-color: var(--edu-primary-dark);
+}
+
+.btn-success {
+    background-color: #23856f;
+    border-color: #23856f;
+}
+
+.btn-info {
+    background-color: #2d7f9f;
+    border-color: #2d7f9f;
+}
+
+.btn-warning {
+    background-color: var(--edu-warning);
+    border-color: var(--edu-warning);
+}
+
+.btn-danger {
+    background-color: #b42318;
+    border-color: #b42318;
+}
+
+.btn-group-sm {
+    margin: 10px 0;
+}
+
+.fixed-table-container {
+    border: 0;
+}
+
+.bootstrap-table .table > thead > tr > th {
+    background: #f8fafc;
+    border-bottom: 1px solid var(--edu-border);
+    color: #344054;
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: #fbfdff;
+}
+
+.table-hover > tbody > tr:hover,
+.fixed-table-container tbody tr:hover {
+    background-color: #eef7f6;
+}
+
+.table .btn-xs {
+    margin: 2px;
+}
+
+.modal-content,
+.layui-layer {
+    border-radius: 8px !important;
+}
+
+@media (max-width: 768px) {
+    .signinpanel {
+        margin-top: 24px;
+    }
+    .signinpanel .signin-info ul {
+        grid-template-columns: 1fr;
+    }
+    .signinpanel .signin-info {
+        padding: 24px 18px;
+    }
+    .signinpanel form {
+        padding: 24px 20px;
+    }
+}
+

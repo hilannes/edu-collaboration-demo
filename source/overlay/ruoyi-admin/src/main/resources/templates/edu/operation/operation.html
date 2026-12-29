@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('教学运行工单列表')" />
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="operation-form">
+                    <div class="select-list">
+                        <ul>
+                            <li>问题标题：<input type="text" name="issueTitle"/></li>
+                            <li>问题分类：<select name="issueType" th:with="type=${@dict.getType('edu_operation_issue_type')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>来源机构：<select name="orgId">
+                                <option value="">所有</option>
+                                <option th:each="org : ${orgs}" th:text="${org.orgName}" th:value="${org.orgId}"></option>
+                            </select></li>
+                            <li>反馈人：<input type="text" name="reporter"/></li>
+                            <li>责任人：<input type="text" name="owner"/></li>
+                            <li>状态：<select name="status" th:with="type=${@dict.getType('edu_operation_issue_status')}">
+                                <option value="">所有</option>
+                                <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                            </select></li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.operate.add()" shiro:hasPermission="edu:operation:add"><i class="fa fa-plus"></i> 新增</a>
+                <a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="edu:operation:export"><i class="fa fa-download"></i> 导出</a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var editFlag = [[${@permission.hasPermi('edu:operation:edit')}]];
+        var statusFlag = [[${@permission.hasPermi('edu:operation:status')}]];
+        var issueTypes = [[${@dict.getType('edu_operation_issue_type')}]];
+        var issueStatus = [[${@dict.getType('edu_operation_issue_status')}]];
+        var prefix = ctx + "edu/operation";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                modalName: "教学运行工单",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'issueId',
+                    title: '工单ID',
+                    visible: false
+                },
+                {
+                    field: 'issueTitle',
+                    title: '问题标题',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 26, "open");
+                    }
+                },
+                {
+                    field: 'issueType',
+                    title: '分类',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(issueTypes, value);
+                    }
+                },
+                {
+                    field: 'orgName',
+                    title: '来源机构'
+                },
+                {
+                    field: 'reporter',
+                    title: '反馈人'
+                },
+                {
+                    field: 'owner',
+                    title: '责任人'
+                },
+                {
+                    field: 'dueDate',
+                    title: '截止时间',
+                    align: 'center'
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    align: 'center',
+                    formatter: function(value) {
+                        return $.table.selectDictLabel(issueStatus, value);
+                    }
+                },
+                {
+                    field: 'handleResult',
+                    title: '处理结果',
+                    formatter: function(value) {
+                        return $.table.tooltip(value, 18, "open");
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 220,
+                    formatter: function(value, row) {
+                        var actions = [];
+                        if (row.status === '0') {
+                            actions.push('<a class="btn btn-primary btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="changeStatus(\'' + row.issueId + '\', \'1\')"><i class="fa fa-play"></i>处理</a> ');
+                        } else if (row.status === '1') {
+                            actions.push('<a class="btn btn-warning btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="changeStatus(\'' + row.issueId + '\', \'2\')"><i class="fa fa-check-square-o"></i>待确认</a> ');
+                        } else if (row.status === '2') {
+                            actions.push('<a class="btn btn-info btn-xs ' + statusFlag + '" href="javascript:void(0)" onclick="closeIssue(\'' + row.issueId + '\')"><i class="fa fa-check"></i>关闭</a> ');
+                        }
+                        actions.push('<a class="btn btn-success btn-xs ' + editFlag + '" href="javascript:void(0)" onclick="$.operate.edit(\'' + row.issueId + '\')"><i class="fa fa-edit"></i>修改</a> ');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function changeStatus(id, status) {
+            $.modal.confirm("确认切换该工单状态吗？", function() {
+                $.operate.post(prefix + "/status/" + id, {"status": status});
+            });
+        }
+
+        function closeIssue(id) {
+            layer.prompt({title: '填写处理结果', formType: 2}, function(text, index) {
+                layer.close(index);
+                $.operate.post(prefix + "/close/" + id, {"handleResult": text});
+            });
+        }
+    </script>
+</body>
+</html>

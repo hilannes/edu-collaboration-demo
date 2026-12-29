@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('会议活动列表')" />
+    <style>.edu-table-actions .btn{min-width:54px;margin:0 3px}</style>
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="meeting-form">
+                    <div class="select-list">
+                        <ul>
+                            <li>
+                                会议主题：<input type="text" name="meetingTitle"/>
+                            </li>
+                            <li>
+                                会议类型：<select name="meetingType" th:with="type=${@dict.getType('edu_meeting_type')}">
+                                    <option value="">所有</option>
+                                    <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                                </select>
+                            </li>
+                            <li>
+                                负责人：<input type="text" name="owner"/>
+                            </li>
+                            <li>
+                                状态：<select name="status" th:with="type=${@dict.getType('edu_meeting_status')}">
+                                    <option value="">所有</option>
+                                    <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}"></option>
+                                </select>
+                            </li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.operate.add()" shiro:hasPermission="edu:meeting:add">
+                    <i class="fa fa-plus"></i> 新增
+                </a>
+                <a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="edu:meeting:export">
+                    <i class="fa fa-download"></i> 导出
+                </a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var editFlag = [[${@permission.hasPermi('edu:meeting:edit')}]];
+        var statusFlag = [[${@permission.hasPermi('edu:meeting:status')}]];
+        var meetingTypes = [[${@dict.getType('edu_meeting_type')}]];
+        var meetingStatus = [[${@dict.getType('edu_meeting_status')}]];
+        var prefix = ctx + "edu/meeting";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                detailUrl: prefix + "/detail/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                modalName: "会议活动",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'meetingId',
+                    title: '会议ID',
+                    visible: false
+                },
+                {
+                    field: 'meetingTitle',
+                    title: '会议主题',
+                    formatter: function(value, row, index) {
+                        return $.table.tooltip(value, 24, "open");
+                    }
+                },
+                {
+                    field: 'meetingType',
+                    title: '类型',
+                    visible: false,
+                    align: 'center',
+                    formatter: function(value, row, index) {
+                        return $.table.selectDictLabel(meetingTypes, value);
+                    }
+                },
+                {
+                    field: 'startTime',
+                    title: '开始时间',
+                    align: 'center',
+                    formatter: function(value, row, index) {
+                        return $.common.dateFormat(value, 'yyyy-MM-dd HH:mm');
+                    }
+                },
+                {
+                    field: 'location',
+                    title: '地点'
+                },
+                {
+                    field: 'owner',
+                    title: '负责人'
+                },
+                {
+                    field: 'attendeeScope',
+                    title: '参会范围',
+                    visible: false,
+                    formatter: function(value, row, index) {
+                        return $.table.tooltip(value, 18, "open");
+                    }
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    align: 'center',
+                    formatter: function(value, row, index) {
+                        return $.table.selectDictLabel(meetingStatus, value);
+                    }
+                },
+                {
+                    field: 'materialPackUrl',
+                    title: '会议文件',
+                    visible: false,
+                    formatter: function(value, row, index) {
+                        return $.table.tooltip(value, 18, "open");
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    width: 140,
+                    formatter: function(value, row, index) {
+                        var actions = [];
+                        actions.push('<span class="edu-table-actions">');
+                        actions.push('<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="viewDetail(\'' + row.meetingId + '\')"><i class="fa fa-eye"></i>查看</a>');
+                        actions.push('<a class="btn btn-default btn-xs ' + editFlag + '" href="javascript:void(0)" onclick="$.operate.edit(\'' + row.meetingId + '\')"><i class="fa fa-edit"></i>编辑</a>');
+                        actions.push('</span>');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function viewDetail(id) {
+            $.modal.open("会议活动详情", prefix + "/detail/" + id, 920, 650);
+        }
+
+        function publish(id) {
+            $.modal.confirm("确认发布该会议活动吗？", function() {
+                $.operate.post(prefix + "/publish/" + id, {});
+            });
+        }
+
+        function finish(id) {
+            $.modal.confirm("确认该会议活动已完成吗？", function() {
+                $.operate.post(prefix + "/finish/" + id, {});
+            });
+        }
+
+        function cancel(id) {
+            $.modal.confirm("确认取消该会议活动吗？", function() {
+                $.operate.post(prefix + "/cancel/" + id, {});
+            });
+        }
+    </script>
+</body>
+</html>
