@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# RuoYi 上游文件使用 CRLF 换行，补丁必须原样保存，否则无法应用
+source/patches/*.patch -text

@@ -1,0 +1,18 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.iml
+
+# 构建产物与日志
+target/
+*.class
+*.log
+logs/
+
+# 本地配置与上传文件，不应提交
+*.local
+.env
+uploadPath/
